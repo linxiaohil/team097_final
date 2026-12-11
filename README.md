@@ -1,39 +1,28 @@
-# team097 决赛策略
+# v3 决赛版 · 领地内拦截
 
-**当前提交版为 adaptive（主动争核与限时收圈）。** 根目录的 `bot.json`、`CMakeLists.txt`、`strategy.hpp` 和本说明构成平台入口。根头文件选择 `variants/adaptive`，规划器在 `src/planner.hpp`。提交时保留完整仓库目录结构。[提交版策略说明](variants/adaptive/README.md)
+对手轮廓落在己方可夺领地的累计面值达到 4 时，把拦截搜索延长到 10 回合。己方没有外露轮廓且暂时拦不到时，可沿领地提前靠近 8 回合搜索范围内的敌线。
 
-六张调参后留出的随机图，每图换位，六种对手，共 72 局。提交版 **52 胜 20 负**，三图六局制 **9 胜 3 负**，双方零响应错误。四个决赛迁移版中，对 c12 为 6–6，对 v3 为 8–4，对 b2 为 5–7，对 v2 为 9–3。另两种陪练各为 12–0。正式固定地图尚未实测。[逐局结果、回放与复现命令](results/README.md)
+## 回合决策
 
-## 策略入口
+策略读取 SDK 的 `turn.finals.core`，按起步加速区、持有方和剩余回合逐格推演移动。对手停机时从其出生点及实际重启倒计时估算威胁。可行路线按闭环、反夺地和存活截断的预期收益竞争，每回合重新检查下一条指令。停机期间返回当前朝向。
 
-每个策略的独立下载包只包含 `strategy.hpp`、`bot.json`、`CMakeLists.txt` 和该版 `README.md`。发布包可放入决赛材料包单独构建。[adaptive 发布包](https://github.com/linxiaohil/team097_final/releases/download/v1.0.0/team097_final-v1.0.0.zip) · [各策略标签](https://github.com/linxiaohil/team097_final/tags)
+圈地用四邻域外部扩散，按已有领地预先划分封闭无主片。只有本次轮廓经过的旧空洞才可入账。持核闭合按新增格实际面值计算取整奖励，截线按回合初比分和对手可见线长估算赏金。普通领地上的碰撞、加速第二步撞静止对手，以及重启回合末占据敌方出生点都进入首回合安全检查。
 
-| 版本 | 继承与打法 |
-| --- | --- |
-| [c12](variants/c12/README.md) | 初赛 c12，枚举四边闭环，寻找能安全落笔的长边。 |
-| [v3](variants/v3/README.md) | 初赛 v3，根据对手侵入己方领地的轮廓面值决定拦截深度。 |
-| [b2](variants/b2/README.md) | 初赛 b2，根据轮廓画出的移动步和对手行为估算暴露风险。 |
-| [v2](variants/v2/README.md) | 初赛 v2，以大圈反夺地为主，保留短距离截线。 |
-| [core](variants/core/README.md) | 从 v3 派生，同时比较争核、围地和截线。 |
-| [tempo](variants/tempo/README.md) | 从 v3 派生，固定降低闭环成本，优先兑现较短路线。 |
-| [adaptive](variants/adaptive/README.md) | 从 core 派生，持核、持核即将到期或终局时加快收圈。 |
+适合对手频繁从边界伸线的对局。对手突然收线，会使为防守而走的几步失去价值。 远期路线以当前归属为准，双方同时闭合时的共有候选格、未来对手选向及提前夺走晶核都会改变实际收益。中途走过已刷新标记点会影响后续模拟，本版主要靠闭环路线顺路拾核。
 
-## 决赛决策
+## 独立包与运行
 
-回合从 SDK 的 `turn.finals` 读取晶核持有者、时长、预告坐标与倒计时。两步运动在起步时确定，分别检查中间格和落点。初赛按领地周长扣分的估价已移除。现在按新增领地的面值估算闭环，持核时另加取整后的 30% 奖励。截线收益包含普通或逆风赏金和可能的晶核易主。
+将解压出的 `bot.json`、`CMakeLists.txt`、`README.md` 和 `strategy.hpp` 放在决赛材料包的 `bots/team097_final_v3/` 下。发布包的 `strategy.hpp` 已包含本版完整策略。需要 Python 3.9+、CMake 3.16+ 和 C++17 编译器。Windows 使用 MinGW 时将 `g++` 和 `mingw32-make` 加入 PATH。[本版 ZIP](https://github.com/linxiaohil/team097_final/archive/refs/tags/strategy-v3.zip)
 
-提交版在预告或落地时搜索最多 14 回合的争核路线，也检查当前轮廓的安全返程余量。常态闭环的固定成本为 38。持核或全局只剩 35 回合时降到 16，持核不超过 10 回合时降到 8。每回合根据裁判局面重算，对手抢先收线或双方同时闭合时，实际收益可能偏离规划值。
-
-## 使用
-
-把完整仓库放在材料包的 `bots/team097_final`。本地需要 Python 3.9+、CMake 3.16+ 和 C++17 编译器。Windows 使用 MinGW 时还需在 PATH 中提供 `g++` 和 `mingw32-make`。平台按照材料包约定构建 `master` 分支。以下命令在材料包根目录运行，`team097_c12` 是材料包中保留的初赛原版，第三条使用同仓库的决赛版 b2。
+从材料包根目录运行以下两局，与本地的初赛策略 `team097_v3` 交换出生点。
 
 ```powershell
-python -m engine team097_final team097_c12 --stage finals --seed 730
-python -m engine team097_c12 team097_final --stage finals --seed 730
-python -m engine team097_final bots/team097_final/variants/b2 --stage finals --seed 730
+python -m engine team097_final_v3 team097_v3 --stage finals --seed 401
+python -m engine team097_v3 team097_final_v3 --stage finals --seed 401
 ```
 
-官方命令将单局保存至材料包的 `replays/`，本地可用 `index.html` 查看。策略使用 C++ 标准库，由本队初赛的闭环搜索与拦截源码迁移而来，裁判和 SDK 由赛事材料包提供。[初赛仓库](https://github.com/linxiaohil/team097)
+本版由本队初赛策略 `team097_v3` 派生，SDK 与裁判由赛事材料包提供。[初赛仓库](https://github.com/linxiaohil/team097) · [决赛源码](https://github.com/linxiaohil/team097_final/tree/6f4a212f3b6b21587438c178a73979f250de97c6/variants/v3)
 
-在开发仓库根目录运行 `python -B tools/package_strategy.py c12 .bench/export/c12` 可从当前提交导出四文件目录。将 `c12` 换成其他策略名即可导出对应版本。
+## 本地实测
+
+在决赛地图种子 401、402、403 上，每图换位并共用晶核序列。对初赛原版取得 6 胜 0 负，总分 9151 比 3168。对其余三个迁移版合计 12 胜 6 负。上述对局均打满 600 回合，本方累计响应错误为 0。每局记录包括比分、赏金、持核闭合奖励和响应时间。[迁移对照](https://github.com/linxiaohil/team097_final/blob/6f4a212f3b6b21587438c178a73979f250de97c6/results/migration.jsonl) · [四版循环赛](https://github.com/linxiaohil/team097_final/blob/6f4a212f3b6b21587438c178a73979f250de97c6/results/league.jsonl)
