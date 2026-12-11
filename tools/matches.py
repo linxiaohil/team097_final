@@ -1,10 +1,9 @@
 """Play paired 600-turn finals games through the kit's timed HTTP referee."""
 import argparse
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor
 from contextlib import ExitStack
 from hashlib import sha256
-import json
 import os
 from pathlib import Path
 import re
@@ -70,7 +69,8 @@ class BuiltBot(ProcessBot):
                  str(self.binary), '--cwd', str(self.directory)], KIT)
 
 
-def play(names, seed, builds, replay_dir):
+def play(job):
+    names, seed, builds, replay_dir = job
     board = generate(seed, 'finals')
     with ExitStack() as resources:
         bots = [BuiltBot(name, builds[name][0]) for name in names]
@@ -87,7 +87,7 @@ def play(names, seed, builds, replay_dir):
                     stats[event['s']]['bounty_score'] += event['total']
                 if event['t'] == 'core_bonus':
                     stats[event['s']]['closure_bonus'] += event['bonus']
-    times = sorted(obs['us'] for obs in replay['observations'] if 'us' in obs)
+    times = [obs['us'] for obs in replay['observations'] if 'us' in obs]
     row = dict(seed=seed, core_seed=seed, players=names, builds=[builds[n][1] for n in names],
                **replay['result'], errors=errors, bonus=game.bonus_score, events=stats,
                max_ms=[round(max((pair[s] for pair in times), default=0) / 1000, 3) for s in (0, 1)])
@@ -117,11 +117,16 @@ def main():
     if args.replays:
         args.replays.mkdir(parents=True, exist_ok=True)
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open('x', encoding='utf-8') as out, ThreadPoolExecutor(args.jobs) as pool:
-        futures = [pool.submit(play, names, seed, builds, args.replays)
-                   for seed in args.seeds for pair in args.pair for names in (pair, pair[::-1])]
-        for future in as_completed(futures):
-            row = future.result()
+    jobs = [(names, seed, builds, args.replays) for seed in args.seeds
+            for pair in args.pair for names in (pair, pair[::-1])]
+    with args.out.open('x', encoding='utf-8') as out, ExitStack() as resources:
+        if args.jobs == 1:
+            results = map(play, jobs)
+        else:
+            # Each referee has its own Python interpreter and timing threads.
+            pool = resources.enter_context(ProcessPoolExecutor(args.jobs))
+            results = pool.map(play, jobs)
+        for row in results:
             print(dumps(row), file=out, flush=True)
             print(row['seed'], *row['players'], row['score'], 'errors', row['errors'], flush=True)
 

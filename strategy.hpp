@@ -1,2 +1,2 @@
 #pragma once
-#include "variants/c12/strategy.hpp"
+#include "variants/adaptive/strategy.hpp"

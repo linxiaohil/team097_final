@@ -85,7 +85,7 @@ inline int ctz64(std::uint64_t v) {
 #endif
 }
 }  // namespace strat_detail
-enum class Profile { C12, V3, B2, V2 };
+enum class Profile { C12, V3, B2, V2, Core, Tempo, Adaptive };
 
 template<Profile profile>
 class FinalsPlanner {
@@ -200,6 +200,7 @@ private:
        int W_ = 0, H_ = 0, tileCount_ = 0;
        int seat_ = 0, opp_ = 1;
        int maxTurns_ = 600;
+       double loopCost_ = P_C0;
        int calibX_[2]{}, calibY_[2]{};
        std::array<int, MAXC> base_{}, terr_{};
        std::array<bool, MAXC> boost_{};
@@ -304,6 +305,11 @@ private:
                }
            }
            turnNo_ = st.turn;
+           if constexpr (profile == Profile::Adaptive) {
+               const int remaining = maxTurns_ - turnNo_ + 1;
+               loopCost_ = (myHold_ > 0 || remaining <= 35) ? 16.0 : P_C0;
+               if (myHold_ > 0 && myHold_ <= 10) loopCost_ = 8.0;
+           }
            scoreLead_ = st.score[seat_] - st.score[opp_];
            int lostValue = 0;
            int enemyLand = 0;
@@ -691,6 +697,47 @@ private:
            s.riskFactor = 1.0 - penalty;
            return true;
        }
+       int approachCore(int remaining, double bestRate) {
+           const int horizon = std::min({remaining - 4, 14, minDe_ - 1});
+           if (coreCell_ < 0 || spawnDelay_ > horizon || horizon < 1) return -1;
+           const int start = idx(meX_, meY_);
+           std::array<bool, MAXC * 4> seen{};
+           seen[4 * start + meDir_] = true;
+           routes_[0] = {start, meDir_, 0, -1, horizon + 8};
+           int head = 0, tail = 1;
+           while (head < tail) {
+               const auto node = routes_[head++];
+               const int arrival = node.turns + 1;
+               if (arrival > horizon) continue;
+               for (int d = 0; d < 4; ++d) {
+                   if (d == (node.heading ^ 1) || (node.turns == 0 && !firstMoveSafe_[d])) continue;
+                   const auto m = moves_[node.cell][d];
+                   if (m.last < 0 || trl_[m.first] == seat_ || trl_[m.last] == seat_) continue;
+                   const int first = node.turns ? node.firstDir : d;
+                   int deadline = node.deadline;
+                   for (int k : {m.first, m.last}) {
+                       if (own_[k] != seat_) deadline = std::min(deadline, de_[k] - 1);
+                   }
+                   // Include a return allowance for any exposed contour.
+                   const int home = (hd_[m.last] + 1) / 2;
+                   if (home > 4 || arrival + home >= deadline || arrival + home >= minDe_) continue;
+                   const bool atSpawn = m.last == coreCell_ && arrival == spawnDelay_;
+                   const bool crosses = (m.first == coreCell_ || m.last == coreCell_) && node.turns >= spawnDelay_;
+                   if (atSpawn || crosses) {
+                       const int raceStart = std::max(spawnDelay_, de_[coreCell_]);
+                       if (arrival > raceStart + 2) continue;
+                       const int usable = std::min(params_.core_hold_turns, remaining - arrival);
+                       const double rate = (2.0 * usable + 22.0) / (arrival + 2.0 * home + 5.0);
+                       if (rate > bestRate) return first;
+                   }
+                   const int key = 4 * m.last + d;
+                   if (seen[key]) continue;
+                   seen[key] = true;
+                   routes_[tail++] = {m.last, d, arrival, first, deadline};
+               }
+           }
+           return -1;
+       }
        // Price the entire trip from the current head, including all commands
        // needed to reach another launch point inside friendly territory.
        int chooseLaunch(int remaining, double& bestRate) {
@@ -760,7 +807,7 @@ private:
                            Sim s;
                            if (!completeLoop(prefix, 2, remaining - e.distance, route, count, e.cell, e.heading, e.distance) ||
                                !simulate(route, count, s, e.cell, e.heading, e.distance) || !pathSafe(s, e.distance)) continue;
-                           double rate = exactGain(s) * s.riskFactor / (P_C0 + s.turns + e.distance) * 0.94;
+                           double rate = exactGain(s) * s.riskFactor / (loopCost_ + s.turns + e.distance) * 0.94;
                            if (rate > bestRate) { bestRate = rate; approachDir = e.first; }
                        }
                    }
@@ -873,7 +920,7 @@ private:
                            Cand c; c.nl = 2;
                            c.legs[0] = {d1, a}; c.legs[1] = {sd, -1};
                            if (simulate(c.legs, 2, s) && s.cap && s.turns <= limitT && pathSafe(s)) {
-                               c.est = estGain(s) * s.riskFactor / (s.turns + P_C0);
+                               c.est = estGain(s) * s.riskFactor / (s.turns + loopCost_);
                                cands.push_back(c);
                            }
                        }
@@ -881,7 +928,7 @@ private:
                            Cand c; c.nl = 3;
                            c.legs[0] = {d1, a}; c.legs[1] = {sd, b}; c.legs[2] = {d1 ^ 1, -1};
                            if (simulate(c.legs, 3, s) && s.cap && s.turns <= limitT && pathSafe(s)) {
-                               c.est = estGain(s) * s.riskFactor / (s.turns + P_C0);
+                               c.est = estGain(s) * s.riskFactor / (s.turns + loopCost_);
                                cands.push_back(c);
                            }
                        }
@@ -906,7 +953,7 @@ private:
                                for (int offset : {-2, 0, 2}) {
                                    Leg loop[] = {{d, a}, {across, b}, {d ^ 1, a + offset}, {across ^ 1, -1}};
                                    if (!simulate(loop, 4, s) || s.turns > limitT || !pathSafe(s)) continue;
-                                   const double rate = exactGain(s) / (P_C0 + s.turns);
+                                   const double rate = exactGain(s) / (loopCost_ + s.turns);
                                    if (rate <= bestRate) continue;
                                    bestRate = rate; bestDir = d; bestNl = 4;
                                    std::copy_n(loop, 4, bestLegs);
@@ -919,7 +966,7 @@ private:
                if (consumePlan(planLegs_, planNl_, meX_, meY_, rem, remNl) && remNl > 0) {
                    if (simulate(rem, remNl, s) && s.cap && s.turns <= limitT && pathSafe(s)) {
                        double g = exactGain(s);
-                       double rate = g * s.riskFactor / (s.turns + P_C0);
+                       double rate = g * s.riskFactor / (s.turns + loopCost_);
                        if (rate * 1.02 > bestRate) {
                            bestRate = rate * 1.02;
                            bestDir = rem[0].d;
@@ -935,7 +982,7 @@ private:
                if (!simulate(c.legs, c.nl, s)) continue;
                if (!s.cap || s.turns > limitT || !pathSafe(s)) continue;
                double g = exactGain(s);
-               double rate = g * s.riskFactor / (s.turns + P_C0);
+               double rate = g * s.riskFactor / (s.turns + loopCost_);
                if (rate > bestRate) {
                    bestRate = rate; bestDir = c.legs[0].d;
                    bestNl = c.nl; for (int j = 0; j < c.nl; ++j) bestLegs[j] = c.legs[j];
@@ -946,7 +993,7 @@ private:
                int count = 0;
                if (!completeLoop(prefix, length, limitT, route, count) ||
                    !simulate(route, count, s) || !pathSafe(s)) return;
-               const double rate = exactGain(s) * s.riskFactor / (s.turns + P_C0);
+               const double rate = exactGain(s) * s.riskFactor / (s.turns + loopCost_);
                if (rate > bestRate) {
                    bestRate = rate;
                    bestDir = route[0].d;
@@ -1007,7 +1054,7 @@ private:
                    }
                    if (!simulate(lg, nl, s) || !s.cap || s.turns > limitT || !pathSafe(s)) continue;
                    double g = exactGain(s);
-                   double rate = g * s.riskFactor / (s.turns + P_C0);
+                   double rate = g * s.riskFactor / (s.turns + loopCost_);
                    if (rate > bestRate) {
                        bestRate = rate; bestDir = lg[0].d;
                        bestNl = nl; for (int j = 0; j < nl; ++j) bestLegs[j] = lg[j];
@@ -1027,6 +1074,10 @@ private:
            if (attackDir < 0 && intrusion && meTl_ == 0) {
                attackDir = intercept(std::min(remaining, 8), arrival, true);
                patrol = attackDir >= 0;
+           }
+           if constexpr (profile == Profile::Core || profile == Profile::Adaptive) {
+               const int coreDir = approachCore(remaining, bestRate);
+               if (coreDir >= 0) { bestDir = coreDir; bestNl = 0; bestL = INF; }
            }
            if (attackDir >= 0) {
                double disrupted = P_KB + P_KW * opTl_ + 0.12 * std::min(1600, opTl_ * opTl_);
