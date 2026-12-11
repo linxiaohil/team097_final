@@ -143,10 +143,29 @@ def pending_jobs(path, jobs, builds, map_sha256=None):
     return [job for job in jobs if (tuple(job[0]), job[1]) not in done]
 
 
+def random_map_seeds(output, resume):
+    manifest = output.with_suffix(output.suffix + '.seeds.json')
+    if resume and manifest.exists():
+        seeds = json.loads(manifest.read_text(encoding='utf-8'))
+        if (not isinstance(seeds, list) or len(seeds) != 200
+                or not all(type(seed) is int and 0 <= seed < 2**31 for seed in seeds)
+                or len(set(seeds)) != 200):
+            raise ValueError(f'Invalid 200-map schedule in {manifest}')
+        return seeds
+    if output.exists():
+        raise ValueError(f'Existing results at {output}; use their original seed schedule to resume')
+    seeds = secrets.SystemRandom().sample(range(2**31), 200)
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    with manifest.open('x', encoding='utf-8') as stream:
+        json.dump(seeds, stream)
+        stream.write('\n')
+    return seeds
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pair', nargs=2, action='append', required=True, metavar=('A', 'B'))
-    parser.add_argument('--seeds', nargs='+', type=int, help='Map and core seeds, or just core seeds for a hand-drawn map')
+    parser.add_argument('--seeds', nargs='+', type=int, help='Explicit seeds for replaying a schedule; default: 200 distinct random maps')
     parser.add_argument('--map-file', type=Path, help='Use one official finals JSON map for all games and both seats')
     parser.add_argument('--jobs', type=int, choices=range(1, 6), default=5,
                         help='Concurrent matches, at most five')
@@ -156,12 +175,10 @@ def main():
     parser.add_argument('--resume', action='store_true', help='Keep completed seats for the same builds and schedule')
     parser.add_argument('--replays', type=Path, help='Also save and independently verify each replay')
     args = parser.parse_args()
-    if args.seeds is None:
-        if args.map_file is None:
-            parser.error('Specify --seeds for random maps or --map-file for a hand-drawn map')
-        args.seeds = [1]
     try:
         manual = read_manual_map(args.map_file) if args.map_file is not None else None
+        if args.seeds is None:
+            args.seeds = [1] if manual else random_map_seeds(args.out, args.resume)
     except (OSError, ValueError) as exc:
         parser.error(f'{args.map_file}: {exc}')
     if len(set(args.seeds)) != len(args.seeds):
