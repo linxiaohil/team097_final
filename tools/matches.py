@@ -1,5 +1,6 @@
 """Play paired 600-turn finals games through the kit's timed HTTP referee."""
 import argparse
+import json
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import ExitStack
@@ -111,18 +112,40 @@ def play(job):
     return row
 
 
+def pending_jobs(path, jobs, builds):
+    """Validate prior rows before resuming the identical schedule."""
+    planned = {(tuple(names), seed) for names, seed, _, _ in jobs}
+    done = set()
+    if path.exists():
+        with path.open(encoding='utf-8') as source:
+            for number, line in enumerate(source, 1):
+                row = json.loads(line)
+                names = tuple(row['players'])
+                key = names, row['seed']
+                if (key in done or key not in planned or row['core_seed'] != row['seed']
+                        or row['builds'] != [builds[n][1] for n in names]
+                        or not all(k in row for k in ('reason', 'winner', 'turns', 'score', 'errors'))):
+                    raise ValueError(f'{path}:{number}: result differs from the requested run')
+                done.add(key)
+    return [job for job in jobs if (tuple(job[0]), job[1]) not in done]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pair', nargs=2, action='append', required=True, metavar=('A', 'B'))
     parser.add_argument('--seeds', nargs='+', type=int, required=True)
-    parser.add_argument('--jobs', type=int, default=8, help='Concurrent matches (default: 8)')
+    parser.add_argument('--jobs', type=int, choices=range(1, 7), default=6,
+                        help='Concurrent matches, at most six')
     parser.add_argument('--build-jobs', type=int, choices=range(1, 7), default=6,
                         help='Concurrent bot builds, one compiler job per build')
     parser.add_argument('--out', type=Path, required=True, help='New JSON Lines file')
+    parser.add_argument('--resume', action='store_true', help='Keep completed seats for the same builds and schedule')
     parser.add_argument('--replays', type=Path, help='Also save and independently verify each replay')
     args = parser.parse_args()
-    if args.jobs < 1 or len(set(args.seeds)) != len(args.seeds):
-        parser.error('Use a positive worker count and distinct map seeds')
+    if len(set(args.seeds)) != len(args.seeds):
+        parser.error('Use distinct map seeds')
+    if any(a == b for a, b in args.pair) or len({frozenset(pair) for pair in args.pair}) != len(args.pair):
+        parser.error('Use distinct opponents and list each pair once')
     tmp = ROOT / '.bench' / 'tmp'
     tmp.mkdir(parents=True, exist_ok=True)
     for key in ('TEMP', 'TMP', 'TMPDIR'):
@@ -137,7 +160,9 @@ def main():
     args.out.parent.mkdir(parents=True, exist_ok=True)
     jobs = [(names, seed, builds, args.replays) for seed in args.seeds
             for pair in args.pair for names in (pair, pair[::-1])]
-    with args.out.open('x', encoding='utf-8') as out, ExitStack() as resources:
+    if args.resume:
+        jobs = pending_jobs(args.out, jobs, builds)
+    with args.out.open('a' if args.resume else 'x', encoding='utf-8') as out, ExitStack() as resources:
         if args.jobs == 1:
             results = map(play, jobs)
         else:

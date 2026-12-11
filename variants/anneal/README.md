@@ -10,9 +10,13 @@
 
 本版使用赛事材料包所附的 SDK。开发目录可直接用材料包执行，发布时导出 `bot.json`、`CMakeLists.txt`、`README.md`、`strategy.hpp` 四个文件，发布头文件包含完整实现。需求为 Python 3.9+、CMake 3.16+、C++17。Windows 使用 MinGW 时将 `g++` 和 `mingw32-make` 加入 PATH。
 
-在决赛材料包根目录运行以下两局，地图与晶核种子相同，交换双方出生点。
+已经解压独立提交包时，将四个文件置于材料包的 `bots/anneal/`，并用 `anneal` 替换下面的开发目录路径。在决赛材料包根目录运行以下两局，地图与晶核种子相同，交换双方出生点。
 
 ```powershell
 python -m engine bots/team097_final/variants/anneal bots/team097_final/variants/adaptive_exposure --stage finals --seed 107688
 python -m engine bots/team097_final/variants/adaptive_exposure bots/team097_final/variants/anneal --stage finals --seed 107688
 ```
+
+## 验收
+
+退火在 51 张验收图上分别赢下对 v1.1.0、决赛 c12、决赛 b2 的 31、37、36 场换位对决，三图六局制分别是 11/17、13/17、16/17。306 局的平均请求往返约 14.74 毫秒，最大 69.647 毫秒，零响应错误。消融中，对同为 90 毫秒软截止的随机搜索赢 30/51 张图，六局制赢 8/17 场，双方实际耗时也有差异。完整赛程、赏金数据和复现命令见决赛开发仓库。[决赛实验](https://github.com/linxiaohil/team097_final/tree/master/results/finals-methods)

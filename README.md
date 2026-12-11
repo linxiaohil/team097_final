@@ -1,8 +1,8 @@
 # team097 决赛策略
 
-**当前参赛版为 v1.1.0，默认策略为 `adaptive_exposure`。** 在 adaptive 的主动争核和限时收圈上，加入初赛 c12 迁移版的四边闭环、b2 迁移版的轮廓暴露估价，并扩大搜索预算。根入口选择 `variants/adaptive_exposure`，策略共用 `src/planner.hpp`。[本版说明](variants/adaptive_exposure/README.md) · [下载四文件提交包](https://github.com/linxiaohil/team097_final/releases/download/v1.1.0/team097_final-v1.1.0.zip)
+**当前参赛版为 v1.2.0，默认策略为 `anneal`。** 模拟退火在 v1.1.0 的闭环搜索上允许暂时接受降分路线，并保存收益最高的安全候选。备用策略 `neural` 用旧决赛回放训练的轻量网络估算对手的下一步，调整轮廓暴露风险。[默认提交包](https://github.com/linxiaohil/team097_final/releases/download/v1.2.0/team097_final-v1.2.0.zip) · [神经网络版](https://github.com/linxiaohil/team097_final/archive/refs/tags/strategy-neural.zip)
 
-51 张预留决赛随机图逐图换位。对决赛 c12、原提交版 adaptive 和决赛 b2，分别赢下 **41/51、36/51、35/51** 个换位对决，三图六局制分别为 **14/17、14/17、13/17**。五组主验收 510 局，平均回合往返 6.197 毫秒、最大 45.776 毫秒，双方零错误。同算法低预算版直接交手赢了 29/51 张图，也提供独立下载。[预算对照和原始记录](results/search-budget/README.md) · [v1.0.0 验收记录](results/README.md)
+在同一批 51 张预留图上，对 v1.1.0、决赛 c12 和 b2 的换位胜场，退火版为 **31、37、36**，神经网络版为 **27、39、29**。三图六局制下，两种策略在三个对手上均合计赢 **40/51** 场。排名同时列出赛制和对手，随决赛结果更新。[决赛策略排名](RANKINGS.md) · [本轮实验与奖励分](results/finals-methods/README.md) · [v1.1.0 预算实验](results/search-budget/README.md)
 
 ## 决赛版本记录
 
@@ -10,6 +10,7 @@
 
 | 日期 | 版本或阶段 | 更新内容 | 对应提交 |
 | --- | --- | --- | --- |
+| 2026-12-12 | [v1.2.0 退火与方向预测](https://github.com/linxiaohil/team097_final/releases/tag/v1.2.0) | 加入退火、神经网络、赏金战术及 Python 独立重写。51 图确认两名候选，选择 anneal。编译与对局各限 6，支持按座位恢复测试。 | [冻结策略 92ee3d9](https://github.com/linxiaohil/team097_final/commit/92ee3d922109d3aae4ba762c62ced8b6526b0bae) · [发布快照](https://github.com/linxiaohil/team097_final/tree/v1.2.0) |
 | 2026-12-12 | [v1.1.0 搜索预算](https://github.com/linxiaohil/team097_final/releases/tag/v1.1.0) | 默认提交改为 adaptive_exposure，另存低预算版。完成 6 张开发图和 51 张预留图的换位对照，清理四个开发候选目录。 | [冻结策略 f37d342](https://github.com/linxiaohil/team097_final/commit/f37d3422c8b865e3c84783cd2c3238e02ab7756f) · [发布快照](https://github.com/linxiaohil/team097_final/tree/v1.1.0) |
 | 2026-12-11 | [v1.0.0 四文件发布包](https://github.com/linxiaohil/team097_final/releases/tag/v1.0.0) | 将已验收的 adaptive 打成独立包，替换首次发布的整仓 ZIP。七个决赛策略各有独立标签。 | [导出工具 264cbdc](https://github.com/linxiaohil/team097_final/commit/264cbdc1d2cf480f027a903f2c699b29d899ab79) · [adaptive 发布快照 d5b0440](https://github.com/linxiaohil/team097_final/commit/d5b04403094392b72dceae1d9d67cc280469a38c) |
 | 2026-12-11 | v1.0.0 首次定版 | 从决赛 v3 派生主动争核版 core 和固定短圈版 tempo，再从 core 派生动态收圈版 adaptive。选定并冻结 adaptive 后，在六张预留地图上完成串行验收。 | [验收源码 6f4a212](https://github.com/linxiaohil/team097_final/commit/6f4a212f3b6b21587438c178a73979f250de97c6) |
@@ -17,7 +18,7 @@
 
 ## 策略入口
 
-每个决赛标签的根目录都包含 `strategy.hpp`、`bot.json`、`CMakeLists.txt` 和该版 `README.md`，可在决赛材料包中单独构建。[v1.1.0 下载页](https://github.com/linxiaohil/team097_final/releases/tag/v1.1.0)
+每个决赛标签的根目录都包含 `strategy.hpp`、`bot.json`、`CMakeLists.txt` 和该版 `README.md`，可在决赛材料包中单独构建。[v1.2.0 下载页](https://github.com/linxiaohil/team097_final/releases/tag/v1.2.0)
 
 | 决赛策略 | 对应初赛标签 | 迁移或派生关系 | 决赛发布标签 |
 | --- | --- | --- | --- |
@@ -30,6 +31,10 @@
 | [adaptive](variants/adaptive/README.md) | [strategy-v3](https://github.com/linxiaohil/team097/tree/strategy-v3) | 决赛新增，由决赛 v3 经 core 派生。持核或临近终局时缩短收圈周期。 | [strategy-adaptive](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive) · [v1.0.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.0.0) |
 | [adaptive_exposure](variants/adaptive_exposure/README.md) | [v3](https://github.com/linxiaohil/team097/tree/strategy-v3)、[c12](https://github.com/linxiaohil/team097/tree/strategy-c12)、[b2](https://github.com/linxiaohil/team097/tree/strategy-b2) | 从决赛 adaptive 派生，结合 c12 四边搜索和 b2 暴露估价，增加收圈候选和迭代预算。 | [strategy-adaptive_exposure](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive_exposure) · [v1.1.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.1.0) |
 | [adaptive_exposure_fast](variants/adaptive_exposure_fast/README.md) | 同上 | 与 v1.1.0 相同的决策算法，使用较短的搜索截止和较低的迭代上限。 | [strategy-adaptive_exposure_fast](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive_exposure_fast) |
+| [anneal](variants/anneal/README.md) | 经 v1.1.0 继承 v3、c12、b2 | 在闭环搜索中加入降温和重新升温，保留最优解，结合晶核、赏金和返程风险选路。 | [strategy-anneal](https://github.com/linxiaohil/team097_final/tree/strategy-anneal) · [v1.2.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.2.0) |
+| [neural](variants/neural/README.md) | 同上 | 用旧决赛回放训练下一步方向预测器，在线 C++ 推理，据此调整候选闭环的风险折价。 | [strategy-neural](https://github.com/linxiaohil/team097_final/tree/strategy-neural) |
+
+决赛实验候选 [reward](variants/reward/README.md) 评估存活截断、易主及闭合收益，[hybrid](variants/hybrid/README.md) 将其与退火组合。[python_tactical](variants/python_tactical/README.md) 是用 Python SDK 实现的独立策略，使用 `bot.json`、`strategy.py`、`requirements.txt` 和 `README.md`。这三个候选的开发对照均可从排名页核对。
 
 ## 决赛决策
 
@@ -50,3 +55,5 @@ python -m engine team097_final bots/team097_final/variants/b2 --stage finals --s
 官方命令将单局保存至材料包的 `replays/`，本地可用 `index.html` 查看。策略使用 C++ 标准库，由本队初赛的闭环搜索与拦截源码迁移而来，裁判和 SDK 由赛事材料包提供。[初赛仓库](https://github.com/linxiaohil/team097)
 
 在开发仓库根目录运行 `python -B tools/package_strategy.py c12 .bench/export/c12` 可从当前提交导出四文件目录。将 `c12` 换成其他策略名即可导出对应版本。
+
+批量对战工具 `tools/matches.py` 的编译与运行并发默认均为 6，参数范围均为 1～6。上次测试被中断时，用相同的 `--pair`、`--seeds` 和 `--out` 加 `--resume`，工具会核对已记录的构建并补跑缺失座位。

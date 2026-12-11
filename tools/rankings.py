@@ -1,0 +1,260 @@
+"""Generate the reproducible finals ranking from checked-in referee results."""
+import argparse
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from itertools import product
+import json
+from pathlib import Path
+from random import Random
+import re
+
+from standings import decision
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / 'results'
+RANKINGS = ROOT / 'RANKINGS.md'
+PUBLISHED = (
+    'adaptive', 'adaptive_exposure', 'adaptive_exposure_fast', 'b2', 'c12',
+    'core', 'tempo', 'v2', 'v3', 'anneal', 'neural',
+)
+SUBMISSION = {'ec188d5cae6244d9': 'adaptive'}
+BUDGET_SEEDS = Random(971211).sample(range(100_000, 999_999), 57)
+METHOD_SEEDS = Random(921208).sample(range(1_100_000, 9_900_000), 57)
+METHOD_ANCHORS = ('adaptive_exposure', 'c12', 'b2')
+
+
+@dataclass(frozen=True, order=True)
+class Build:
+    name: str
+    digest: str
+
+    @property
+    def label(self):
+        alias = '（submission）' if self.name == 'submission' and self.digest in SUBMISSION else ''
+        return f'`{SUBMISSION.get(self.digest, self.name) if alias else self.name}`{alias} `{self.digest[:8]}`'
+
+
+@dataclass
+class Series:
+    path: Path
+    sides: tuple
+    pairs: list
+
+    def totals(self, player):
+        games = [game for pair in self.pairs for game in pair]
+        singles = Counter(
+            'win' if game['winner'] == game['players'].index(player.name)
+            else 'loss' if game['winner'] in (0, 1) else game['reason']
+            for game in games
+        )
+        maps = Counter(decision(pair, player.name)[0] for pair in self.pairs)
+        six = Counter(decision(games[i:i + 6], player.name)[0] for i in range(0, len(games) - 5, 6))
+        return singles, maps, six
+
+
+def read_series(path, expected):
+    groups = defaultdict(lambda: defaultdict(list))
+    if not path.is_file():
+        return [], 0
+    content = path.read_bytes()
+    lines = content.splitlines()
+    for number, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            if number == len(lines) and not content.endswith(b'\n'):
+                continue
+            raise
+        if any(row.get(key, 'finals') != 'finals' for key in ('stage', 'ruleset')):
+            raise ValueError(f'{path}:{number}: expected finals rules')
+        names, digests = row['players'], row['builds']
+        if len(names) != 2 or names[0] == names[1] or len(digests) != 2:
+            raise ValueError(f'{path}:{number}: invalid seats or builds')
+        if any(not re.fullmatch(r'[a-zA-Z0-9_.-]+', name) for name in names) or any(
+            not re.fullmatch(r'[0-9a-f]{16}', digest) for digest in digests
+        ):
+            raise ValueError(f'{path}:{number}: invalid player or build identifier')
+        seed = row['seed']
+        if seed not in expected or row['core_seed'] != seed:
+            raise ValueError(f'{path}:{number}: seed outside the declared protocol')
+        pair = tuple(sorted(Build(name, digest) for name, digest in zip(names, digests)))
+        if any(game['players'] == names for game in groups[pair][seed]):
+            raise ValueError(f'{path}:{number}: duplicate seats for seed {seed}')
+        groups[pair][seed].append(row)
+    complete = [
+        Series(path, sides, [pairs[seed] for seed in sorted(expected)])
+        for sides, pairs in sorted(groups.items())
+        if set(pairs) == expected and all(len(pair) == 2 for pair in pairs.values())
+    ]
+    return complete, len(groups) - len(complete)
+
+
+def record(totals):
+    wins, losses = totals['win'], totals['loss']
+    count = sum(totals.values())
+    if not count:
+        return '—'
+    outstanding = count - wins - losses
+    return f'{wins}/{count}' + (f'（负 {losses}，未定或双败 {outstanding}）' if outstanding else '')
+
+
+def raw_rows(series):
+    rows = []
+    for group in series:
+        player, opponent = group.sides
+        outcomes = ' | '.join(record(totals) for totals in group.totals(player))
+        path = group.path.relative_to(ROOT).as_posix()
+        rows.append(f'| {player.label} | {opponent.label} | {outcomes} | [{group.path.stem}]({path}) |')
+    return rows
+
+
+def comparison(series, challengers, anchors):
+    by_challenger = defaultdict(lambda: defaultdict(list))
+    for group in series:
+        for challenger, opponent in (group.sides, group.sides[::-1]):
+            if challenger.name in challengers and opponent.name in anchors:
+                by_challenger[challenger][opponent.name].append((opponent, group))
+    cohorts = defaultdict(list)
+    for challenger, matchups in sorted(by_challenger.items()):
+        if set(matchups) != set(anchors):
+            continue
+        for schedule in product(*(matchups[name] for name in anchors)):
+            signature = tuple(opponent for opponent, _ in schedule)
+            results = [group.totals(challenger) for _, group in schedule]
+            map_wins = [maps['win'] for _, maps, _ in results]
+            key = min(map_wins), sum(map_wins), sum(singles['win'] for singles, _, _ in results)
+            cohorts[signature].append((key, challenger, results))
+    lines = []
+    for signature, players in sorted(cohorts.items()):
+        lines += ['', '共同对手构建为 ' + '、'.join(build.label for build in signature) + '。', '',
+                  '| 名次 | 候选构建 | ' + ' | '.join(anchors) + ' | 合计 |',
+                  '| ---: | --- | ' + ' | '.join('---:' for _ in range(len(anchors) + 1)) + ' |']
+        old_key = None
+        for position, (key, player, outcomes) in enumerate(sorted(players, key=lambda row: row[0], reverse=True), 1):
+            if key != old_key:
+                rank, old_key = position, key
+            per_opponent = [' · '.join(record(tally) for tally in result) for result in outcomes]
+            total = ' · '.join(record(sum(parts, Counter())) for parts in zip(*outcomes))
+            lines.append('| ' + ' | '.join([str(rank), player.label, *per_opponent, total]) + ' |')
+    return lines or ['', '尚无完成完整共同对手验收的构建。']
+
+
+def render():
+    early = [
+        ('migration.jsonl', range(401, 404)), ('league.jsonl', range(401, 404)),
+        ('tuning.jsonl', range(510, 513)), ('refinement.jsonl', range(620, 623)),
+    ]
+    development, dev_pending = collect(early + [
+        ('search-budget/screen.jsonl', BUDGET_SEEDS[:6]),
+        ('search-budget/refine.jsonl', BUDGET_SEEDS[:6]),
+        *((path.relative_to(RESULTS).as_posix(), METHOD_SEEDS[:6])
+          for path in sorted((RESULTS / 'finals-methods').glob('*-dev.jsonl'))),
+    ])
+    acceptance, acceptance_pending = collect([('acceptance.jsonl', (730, 731, 732, 803, 804, 805))])
+    budget, budget_pending = collect([
+        ('search-budget/validation.jsonl', BUDGET_SEEDS[6:]),
+        ('search-budget/low_budget.jsonl', BUDGET_SEEDS[6:]),
+    ])
+    methods, methods_pending = collect([('finals-methods/validation.jsonl', METHOD_SEEDS[6:])])
+    recheck, recheck_pending = collect([('finals-methods/release-recheck.jsonl', METHOD_SEEDS[6:])])
+    controls, controls_pending = collect([
+        ('finals-methods/anneal-ablation.jsonl', METHOD_SEEDS[6:]),
+        *((path.relative_to(RESULTS).as_posix(), METHOD_SEEDS[6:])
+          for path in sorted((RESULTS / 'finals-methods').glob('*-validation.jsonl'))),
+    ])
+    confirmed = methods + controls
+    new_players = {side.name for group in confirmed for side in group.sides} - set(METHOD_ANCHORS)
+    screened = [group for group in development if group.path.parent.name == 'finals-methods']
+    dev_opponents = ('adaptive_exposure', 'c12')
+    dev_players = {side.name for group in screened for side in group.sides} - set(dev_opponents)
+    lines = [
+        '# 决赛策略排名',
+        '',
+        '本页由 `python -B tools/rankings.py` 从仓库的决赛裁判记录生成。'
+        '推送新的决赛记录时，GitHub Actions 会复算排名、生成运行摘要，并在分支仍对应同一提交时更新本页。',
+        '',
+        '每个构建保留结果中的摘要，显示前八位。v1.0.0 的 `submission` 在已知构建'
+        ' `ec188d5cae6244d9` 上指向 `adaptive`，其他摘要独立统计。',
+        '',
+        '每张地图使用相同地图与晶核种子，双方换位打两局。每个对阵按种子升序每三张图组成一场六局制对决。'
+        '两局和六局均先比较胜局数，打平后比较正常局的总分、总领先回合数、总响应时间。'
+        '全为双败时记双败，其余裁判应裁定但本地无胜方的场次保留为未定。',
+        '',
+        '排名仅比较同一验收批次、相同地图和相同对手构建，按最弱对阵的地图胜数、总地图胜数、'
+        '总单局胜数依次排序。相同排名键并列。表中顺序为单局 · 两局换位 · 六局，数据为胜场／总场。'
+        '同一地图对多个对手重复使用，合计胜率的分母不能视为独立地图数。'
+        '不同批次和对阵强度不能合成全局名次。',
+        '',
+        '## 新策略独立验收',
+        '',
+        '预留 51 图，每个候选须完成对 v1.1.0 `adaptive_exposure`、决赛 `c12` 和 `b2` 的整套换位。'
+        '榜单仅纳入完成全部三组且共享对手构建的候选。',
+        *comparison(confirmed, new_players, METHOD_ANCHORS),
+        '', '### 同图升级对照', '',
+        '两位验收候选与 v1.1.0 在同一批图上对阵 c12、b2。每张图和对手单独统计，名次仅在表内比较。',
+        *comparison(confirmed, new_players | {'adaptive_exposure'}, ('c12', 'b2')),
+        '', '### 开发筛选', '',
+        '每对手 6 图。构建摘要包含共享头文件，即使只增加其他候选的代码也会改变摘要。开发记录按实际对手构建分别展示。',
+        *comparison(screened, dev_players, dev_opponents),
+        '',
+        '## v1.1.0 搜索预算独立验收',
+        '',
+        '预留 51 图。两个预算版本在三个相同的决赛对手上比较，并保留直接交手记录。',
+        *comparison(budget, {'adaptive_exposure', 'adaptive_exposure_fast'}, ('adaptive', 'c12', 'b2')),
+    ]
+    for heading, series, pending in [
+        ('独立验收对阵明细', methods + controls + budget + acceptance,
+         methods_pending + controls_pending + budget_pending + acceptance_pending),
+        ('发布源码复测（同图，单列）', recheck, recheck_pending),
+        ('开发对阵明细', development, dev_pending),
+    ]:
+        lines += ['', f'## {heading}', '']
+        if pending:
+            lines += [f'另有 {pending} 组对阵尚未完成预定地图的双向换位，待完整后呈列。', '']
+        if series:
+            lines += ['| 统计一方 | 对手 | 单局胜场 | 换位胜场 | 六局胜场 | 记录 |',
+                      '| --- | --- | ---: | ---: | ---: | --- |', *raw_rows(series)]
+        else:
+            lines.append('尚无完整对阵。')
+    lines += [
+        '', '开发阶段各组地图较少，用于筛选和调参。部分初赛策略作为陪练运行在决赛裁判中，'
+        '仍显示原始名称。v1.0.0 并行复测和原版热身记录保留在 [结果说明](results/README.md)。',
+        '', '## 策略索引', '',
+        '| 策略 | 版本说明 | 首次四文件标签 |', '| --- | --- | --- |',
+    ]
+    present = {path.parent.name for path in (ROOT / 'variants').glob('*/README.md')}
+    for name in sorted(set(PUBLISHED) | present):
+        tag = (f'[strategy-{name}](https://github.com/linxiaohil/team097_final/tree/strategy-{name})'
+               if name in PUBLISHED else '—')
+        link = f'[README](variants/{name}/README.md)' if name in present else '—'
+        lines.append(f'| `{name}` | {link} | {tag} |')
+    return '\n'.join(lines) + '\n'
+
+
+def collect(sources):
+    series = []
+    pending = 0
+    for filename, seeds in sources:
+        complete, skipped = read_series(RESULTS / filename, set(seeds))
+        series.extend(complete)
+        pending += skipped
+    return series, pending
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='Fail when the checked-in ranking differs')
+    args = parser.parse_args()
+    generated = render()
+    if args.check:
+        if not RANKINGS.is_file() or RANKINGS.read_text(encoding='utf-8') != generated:
+            parser.error('RANKINGS.md is stale. Run python -B tools/rankings.py and commit the result.')
+        return
+    with RANKINGS.open('w', encoding='utf-8', newline='\n') as output:
+        output.write(generated)
+
+
+if __name__ == '__main__':
+    main()

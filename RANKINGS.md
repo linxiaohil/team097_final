@@ -1,0 +1,168 @@
+# 决赛策略排名
+
+本页由 `python -B tools/rankings.py` 从仓库的决赛裁判记录生成。推送新的决赛记录时，GitHub Actions 会复算排名、生成运行摘要，并在分支仍对应同一提交时更新本页。
+
+每个构建保留结果中的摘要，显示前八位。v1.0.0 的 `submission` 在已知构建 `ec188d5cae6244d9` 上指向 `adaptive`，其他摘要独立统计。
+
+每张地图使用相同地图与晶核种子，双方换位打两局。每个对阵按种子升序每三张图组成一场六局制对决。两局和六局均先比较胜局数，打平后比较正常局的总分、总领先回合数、总响应时间。全为双败时记双败，其余裁判应裁定但本地无胜方的场次保留为未定。
+
+排名仅比较同一验收批次、相同地图和相同对手构建，按最弱对阵的地图胜数、总地图胜数、总单局胜数依次排序。相同排名键并列。表中顺序为单局 · 两局换位 · 六局，数据为胜场／总场。同一地图对多个对手重复使用，合计胜率的分母不能视为独立地图数。不同批次和对阵强度不能合成全局名次。
+
+## 新策略独立验收
+
+预留 51 图，每个候选须完成对 v1.1.0 `adaptive_exposure`、决赛 `c12` 和 `b2` 的整套换位。榜单仅纳入完成全部三组且共享对手构建的候选。
+
+共同对手构建为 `adaptive_exposure` `74affe20`、`c12` `70c80e81`、`b2` `b6c2d74c`。
+
+| 名次 | 候选构建 | adaptive_exposure | c12 | b2 | 合计 |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | `anneal` `e70b09aa` | 59/102 · 31/51 · 11/17 | 65/102 · 37/51 · 13/17 | 72/102 · 36/51 · 16/17 | 196/306 · 104/153 · 40/51 |
+| 2 | `neural` `f68d40b0` | 55/102 · 27/51 · 11/17 | 72/102 · 39/51 · 15/17 | 61/102 · 29/51 · 14/17 | 188/306 · 95/153 · 40/51 |
+
+### 同图升级对照
+
+两位验收候选与 v1.1.0 在同一批图上对阵 c12、b2。每张图和对手单独统计，名次仅在表内比较。
+
+共同对手构建为 `c12` `70c80e81`、`b2` `b6c2d74c`。
+
+| 名次 | 候选构建 | c12 | b2 | 合计 |
+| ---: | --- | ---: | ---: | ---: |
+| 1 | `anneal` `e70b09aa` | 65/102 · 37/51 · 13/17 | 72/102 · 36/51 · 16/17 | 137/204 · 73/102 · 29/34 |
+| 2 | `adaptive_exposure` `74affe20` | 71/102 · 36/51 · 14/17 | 66/102 · 31/51 · 16/17 | 137/204 · 67/102 · 30/34 |
+| 3 | `neural` `f68d40b0` | 72/102 · 39/51 · 15/17 | 61/102 · 29/51 · 14/17 | 133/204 · 68/102 · 29/34 |
+
+### 开发筛选
+
+每对手 6 图。构建摘要包含共享头文件，即使只增加其他候选的代码也会改变摘要。开发记录按实际对手构建分别展示。
+
+共同对手构建为 `adaptive_exposure` `27a38e64`、`c12` `b6187f0e`。
+
+| 名次 | 候选构建 | adaptive_exposure | c12 | 合计 |
+| ---: | --- | ---: | ---: | ---: |
+| 1 | `anneal` `5dd51d27` | 7/12 · 4/6 · 2/2 | 10/12 · 5/6 · 2/2 | 17/24 · 9/12 · 4/4 |
+
+共同对手构建为 `adaptive_exposure` `74affe20`、`c12` `70c80e81`。
+
+| 名次 | 候选构建 | adaptive_exposure | c12 | 合计 |
+| ---: | --- | ---: | ---: | ---: |
+| 1 | `reward` `a623871b` | 2/12 · 2/6 · 0/2 | 8/12 · 4/6 · 1/2 | 10/24 · 6/12 · 1/4 |
+| 2 | `hybrid` `ba8eb29b` | 4/12 · 1/6 · 0/2 | 8/12 · 4/6 · 1/2 | 12/24 · 5/12 · 1/4 |
+| 3 | `python_tactical` `a59f96a2` | 2/12 · 0/6 · 0/2 | 2/12 · 1/6 · 0/2 | 4/24 · 1/12 · 0/4 |
+
+共同对手构建为 `adaptive_exposure` `feb37389`、`c12` `0d7f5482`。
+
+| 名次 | 候选构建 | adaptive_exposure | c12 | 合计 |
+| ---: | --- | ---: | ---: | ---: |
+| 1 | `neural` `f68d40b0` | 6/12 · 3/6 · 1/2 | 7/12 · 4/6 · 2/2 | 13/24 · 7/12 · 3/4 |
+
+## v1.1.0 搜索预算独立验收
+
+预留 51 图。两个预算版本在三个相同的决赛对手上比较，并保留直接交手记录。
+
+共同对手构建为 `adaptive` `9e9d3501`、`c12` `ff2c250a`、`b2` `4b844f55`。
+
+| 名次 | 候选构建 | adaptive | c12 | b2 | 合计 |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | `adaptive_exposure` `97ae64fd` | 70/102 · 36/51 · 14/17 | 72/102 · 41/51 · 14/17 | 65/102 · 35/51 · 13/17 | 207/306 · 112/153 · 41/51 |
+| 2 | `adaptive_exposure_fast` `ddf79850` | 62/102 · 32/51 · 13/17 | 63/102 · 33/51 · 13/17 | 66/102 · 32/51 · 13/17 | 191/306 · 97/153 · 39/51 |
+
+## 独立验收对阵明细
+
+| 统计一方 | 对手 | 单局胜场 | 换位胜场 | 六局胜场 | 记录 |
+| --- | --- | ---: | ---: | ---: | --- |
+| `adaptive_exposure` `74affe20` | `anneal` `e70b09aa` | 43/102 | 20/51 | 6/17 | [validation](results/finals-methods/validation.jsonl) |
+| `anneal` `e70b09aa` | `b2` `b6c2d74c` | 72/102 | 36/51 | 16/17 | [validation](results/finals-methods/validation.jsonl) |
+| `anneal` `e70b09aa` | `c12` `70c80e81` | 65/102 | 37/51 | 13/17 | [validation](results/finals-methods/validation.jsonl) |
+| `anneal` `e70b09aa` | `random90` `9e3e32d6` | 57/102 | 30/51 | 8/17 | [anneal-ablation](results/finals-methods/anneal-ablation.jsonl) |
+| `adaptive_exposure` `74affe20` | `b2` `b6c2d74c` | 66/102 | 31/51 | 16/17 | [baseline-validation](results/finals-methods/baseline-validation.jsonl) |
+| `adaptive_exposure` `74affe20` | `c12` `70c80e81` | 71/102 | 36/51 | 14/17 | [baseline-validation](results/finals-methods/baseline-validation.jsonl) |
+| `adaptive_exposure` `74affe20` | `neural` `f68d40b0` | 47/102 | 24/51 | 6/17 | [neural-validation](results/finals-methods/neural-validation.jsonl) |
+| `b2` `b6c2d74c` | `neural` `f68d40b0` | 41/102 | 22/51 | 3/17 | [neural-validation](results/finals-methods/neural-validation.jsonl) |
+| `c12` `70c80e81` | `neural` `f68d40b0` | 30/102 | 12/51 | 2/17 | [neural-validation](results/finals-methods/neural-validation.jsonl) |
+| `adaptive` `9e9d3501` | `adaptive_exposure` `97ae64fd` | 32/102 | 15/51 | 3/17 | [validation](results/search-budget/validation.jsonl) |
+| `adaptive_exposure` `97ae64fd` | `adaptive_exposure_fast` `ddf79850` | 48/102 | 22/51 | 8/17 | [validation](results/search-budget/validation.jsonl) |
+| `adaptive_exposure` `97ae64fd` | `b2` `4b844f55` | 65/102 | 35/51 | 13/17 | [validation](results/search-budget/validation.jsonl) |
+| `adaptive_exposure` `97ae64fd` | `c12` `ff2c250a` | 72/102 | 41/51 | 14/17 | [validation](results/search-budget/validation.jsonl) |
+| `adaptive_exposure` `97ae64fd` | `team097_c12` `f194d689` | 95/102 | 51/51 | 17/17 | [validation](results/search-budget/validation.jsonl) |
+| `adaptive` `9e9d3501` | `adaptive_exposure_fast` `ddf79850` | 40/102 | 19/51 | 4/17 | [low_budget](results/search-budget/low_budget.jsonl) |
+| `adaptive_exposure_fast` `ddf79850` | `b2` `4b844f55` | 66/102 | 32/51 | 13/17 | [low_budget](results/search-budget/low_budget.jsonl) |
+| `adaptive_exposure_fast` `ddf79850` | `c12` `ff2c250a` | 63/102 | 33/51 | 13/17 | [low_budget](results/search-budget/low_budget.jsonl) |
+| `b2` `cf71e0b2` | `adaptive`（submission） `ec188d5c` | 7/12 | 4/6 | 1/2 | [acceptance](results/acceptance.jsonl) |
+| `c12` `87af61c8` | `adaptive`（submission） `ec188d5c` | 6/12 | 3/6 | 1/2 | [acceptance](results/acceptance.jsonl) |
+| `spar_attack_v2` `ddfb97e9` | `adaptive`（submission） `ec188d5c` | 0/12 | 0/6 | 0/2 | [acceptance](results/acceptance.jsonl) |
+| `spar_raid` `b0c62981` | `adaptive`（submission） `ec188d5c` | 0/12 | 0/6 | 0/2 | [acceptance](results/acceptance.jsonl) |
+| `adaptive`（submission） `ec188d5c` | `v2` `10e41cfb` | 9/12 | 4/6 | 2/2 | [acceptance](results/acceptance.jsonl) |
+| `adaptive`（submission） `ec188d5c` | `v3` `b05a16a4` | 8/12 | 4/6 | 1/2 | [acceptance](results/acceptance.jsonl) |
+
+## 发布源码复测（同图，单列）
+
+| 统计一方 | 对手 | 单局胜场 | 换位胜场 | 六局胜场 | 记录 |
+| --- | --- | ---: | ---: | ---: | --- |
+| `adaptive_exposure` `feb37389` | `anneal` `779bebf3` | 43/102 | 20/51 | 6/17 | [release-recheck](results/finals-methods/release-recheck.jsonl) |
+
+## 开发对阵明细
+
+| 统计一方 | 对手 | 单局胜场 | 换位胜场 | 六局胜场 | 记录 |
+| --- | --- | ---: | ---: | ---: | --- |
+| `b2` `ca756e15` | `team097_b2` `ca73dc6d` | 6/6 | 3/3 | 1/1 | [migration](results/migration.jsonl) |
+| `c12` `f992f587` | `team097_c12` `f194d689` | 6/6 | 3/3 | 1/1 | [migration](results/migration.jsonl) |
+| `team097_v2` `5cfb79d6` | `v2` `df3d514b` | 2/6 | 0/3 | 0/1 | [migration](results/migration.jsonl) |
+| `team097_v3` `417b6f09` | `v3` `fc38fb68` | 0/6 | 0/3 | 0/1 | [migration](results/migration.jsonl) |
+| `b2` `ca756e15` | `c12` `f992f587` | 3/6 | 1/3 | 0/1 | [league](results/league.jsonl) |
+| `b2` `ca756e15` | `v2` `df3d514b` | 4/6 | 3/3 | 1/1 | [league](results/league.jsonl) |
+| `b2` `ca756e15` | `v3` `fc38fb68` | 3/6 | 2/3 | 1/1 | [league](results/league.jsonl) |
+| `c12` `f992f587` | `v2` `df3d514b` | 4/6 | 3/3 | 1/1 | [league](results/league.jsonl) |
+| `c12` `f992f587` | `v3` `fc38fb68` | 0/6 | 0/3 | 0/1 | [league](results/league.jsonl) |
+| `v2` `df3d514b` | `v3` `fc38fb68` | 3/6 | 1/3 | 0/1 | [league](results/league.jsonl) |
+| `b2` `b882b7ab` | `core` `8c08010a` | 2/6 | 1/3 | 0/1 | [tuning](results/tuning.jsonl) |
+| `b2` `b882b7ab` | `tempo` `47f1e3ad` | 3/6 | 2/3 | 1/1 | [tuning](results/tuning.jsonl) |
+| `core` `8c08010a` | `tempo` `47f1e3ad` | 3/6 | 2/3 | 1/1 | [tuning](results/tuning.jsonl) |
+| `core` `8c08010a` | `v3` `88cb7f1e` | 4/6 | 2/3 | 1/1 | [tuning](results/tuning.jsonl) |
+| `tempo` `47f1e3ad` | `v3` `88cb7f1e` | 5/6 | 2/3 | 1/1 | [tuning](results/tuning.jsonl) |
+| `adaptive` `200e99f7` | `b2` `cf71e0b2` | 6/6 | 3/3 | 1/1 | [refinement](results/refinement.jsonl) |
+| `adaptive` `200e99f7` | `core` `d8d719f4` | 3/6 | 3/3 | 1/1 | [refinement](results/refinement.jsonl) |
+| `adaptive` `200e99f7` | `tempo` `b62c3852` | 3/6 | 1/3 | 0/1 | [refinement](results/refinement.jsonl) |
+| `b2` `cf71e0b2` | `core` `d8d719f4` | 1/6 | 1/3 | 0/1 | [refinement](results/refinement.jsonl) |
+| `core` `d8d719f4` | `tempo` `b62c3852` | 3/6 | 1/3 | 1/1 | [refinement](results/refinement.jsonl) |
+| `adaptive` `1ff118de` | `adaptive_deep` `86687bd7` | 5/12 | 2/6 | 1/2 | [screen](results/search-budget/screen.jsonl) |
+| `adaptive` `1ff118de` | `c12_deep` `0651f31a` | 7/12 | 2/6 | 2/2 | [screen](results/search-budget/screen.jsonl) |
+| `adaptive_deep` `86687bd7` | `c12` `f87605f0` | 7/12 | 3/6 | 1/2 | [screen](results/search-budget/screen.jsonl) |
+| `c12` `f87605f0` | `c12_clock` `91ac1fbe` | 6/12 | 3/6 | 1/2 | [screen](results/search-budget/screen.jsonl) |
+| `c12` `f87605f0` | `c12_deep` `0651f31a` | 6/12 | 2/6 | 1/2 | [screen](results/search-budget/screen.jsonl) |
+| `adaptive` `934d7ba1` | `adaptive_exposure` `bb2addeb` | 5/12 | 3/6 | 0/2 | [refine](results/search-budget/refine.jsonl) |
+| `adaptive` `934d7ba1` | `c12_exposure` `5199e893` | 5/12 | 2/6 | 0/2 | [refine](results/search-budget/refine.jsonl) |
+| `adaptive_exposure` `bb2addeb` | `c12` `f2369faa` | 8/12 | 6/6 | 2/2 | [refine](results/search-budget/refine.jsonl) |
+| `adaptive_exposure` `bb2addeb` | `c12_deep` `6a779c24` | 9/12 | 5/6 | 2/2 | [refine](results/search-budget/refine.jsonl) |
+| `c12` `f2369faa` | `c12_exposure` `5199e893` | 7/12 | 4/6 | 1/2 | [refine](results/search-budget/refine.jsonl) |
+| `adaptive_exposure` `27a38e64` | `anneal` `5dd51d27` | 5/12 | 2/6 | 0/2 | [anneal-dev](results/finals-methods/anneal-dev.jsonl) |
+| `anneal` `5dd51d27` | `c12` `b6187f0e` | 10/12 | 5/6 | 2/2 | [anneal-dev](results/finals-methods/anneal-dev.jsonl) |
+| `adaptive_exposure` `74affe20` | `hybrid` `ba8eb29b` | 8/12 | 5/6 | 2/2 | [hybrid-dev](results/finals-methods/hybrid-dev.jsonl) |
+| `c12` `70c80e81` | `hybrid` `ba8eb29b` | 4/12 | 2/6 | 1/2 | [hybrid-dev](results/finals-methods/hybrid-dev.jsonl) |
+| `adaptive_exposure` `feb37389` | `neural` `f68d40b0` | 6/12 | 3/6 | 1/2 | [neural-dev](results/finals-methods/neural-dev.jsonl) |
+| `c12` `0d7f5482` | `neural` `f68d40b0` | 5/12 | 2/6 | 0/2 | [neural-dev](results/finals-methods/neural-dev.jsonl) |
+| `adaptive_exposure` `74affe20` | `python_tactical` `a59f96a2` | 10/12 | 6/6 | 2/2 | [tactics-dev](results/finals-methods/tactics-dev.jsonl) |
+| `adaptive_exposure` `74affe20` | `reward` `a623871b` | 10/12 | 4/6 | 2/2 | [tactics-dev](results/finals-methods/tactics-dev.jsonl) |
+| `c12` `70c80e81` | `python_tactical` `a59f96a2` | 10/12 | 5/6 | 2/2 | [tactics-dev](results/finals-methods/tactics-dev.jsonl) |
+| `c12` `70c80e81` | `reward` `a623871b` | 4/12 | 2/6 | 1/2 | [tactics-dev](results/finals-methods/tactics-dev.jsonl) |
+
+开发阶段各组地图较少，用于筛选和调参。部分初赛策略作为陪练运行在决赛裁判中，仍显示原始名称。v1.0.0 并行复测和原版热身记录保留在 [结果说明](results/README.md)。
+
+## 策略索引
+
+| 策略 | 版本说明 | 首次四文件标签 |
+| --- | --- | --- |
+| `adaptive` | [README](variants/adaptive/README.md) | [strategy-adaptive](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive) |
+| `adaptive_exposure` | [README](variants/adaptive_exposure/README.md) | [strategy-adaptive_exposure](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive_exposure) |
+| `adaptive_exposure_fast` | [README](variants/adaptive_exposure_fast/README.md) | [strategy-adaptive_exposure_fast](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive_exposure_fast) |
+| `anneal` | [README](variants/anneal/README.md) | [strategy-anneal](https://github.com/linxiaohil/team097_final/tree/strategy-anneal) |
+| `b2` | [README](variants/b2/README.md) | [strategy-b2](https://github.com/linxiaohil/team097_final/tree/strategy-b2) |
+| `c12` | [README](variants/c12/README.md) | [strategy-c12](https://github.com/linxiaohil/team097_final/tree/strategy-c12) |
+| `core` | [README](variants/core/README.md) | [strategy-core](https://github.com/linxiaohil/team097_final/tree/strategy-core) |
+| `hybrid` | [README](variants/hybrid/README.md) | — |
+| `neural` | [README](variants/neural/README.md) | [strategy-neural](https://github.com/linxiaohil/team097_final/tree/strategy-neural) |
+| `python_tactical` | [README](variants/python_tactical/README.md) | — |
+| `random90` | [README](variants/random90/README.md) | — |
+| `reward` | [README](variants/reward/README.md) | — |
+| `tempo` | [README](variants/tempo/README.md) | [strategy-tempo](https://github.com/linxiaohil/team097_final/tree/strategy-tempo) |
+| `v2` | [README](variants/v2/README.md) | [strategy-v2](https://github.com/linxiaohil/team097_final/tree/strategy-v2) |
+| `v3` | [README](variants/v3/README.md) | [strategy-v3](https://github.com/linxiaohil/team097_final/tree/strategy-v3) |
