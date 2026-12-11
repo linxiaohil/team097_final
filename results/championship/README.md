@@ -53,3 +53,38 @@ $seeds = (python -c "import random; print(*random.Random(34211127).sample(range(
 $bot = 'expedition'
 python -B tools/matches.py --pair $bot anneal --pair $bot neural --pair $bot adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 5 --out .bench/repeat-championship.jsonl
 ```
+
+## 第二轮筛选与复赛
+
+4 张新开发图使用 `Random(5844193).sample(range(68000000,75000000),4)`。12 个候选分别对三个固定基线同图换位，共 288 局。ring、relay 的最弱对阵均为 6/8，总单局均为 20/24，ring 在换位地图表现占优。oracle 的最弱对阵也是 6/8，总单局为 19/24。[第二轮筛选逐局](development-2.jsonl)
+
+ring 和 relay 与 expedition 在 `Random(642901).sample(range(75000000,81000000),7)` 抽取的 7 张新图上复赛。每组对阵 14 局，下表为单局胜场。
+
+| 策略 | anneal | neural | adaptive_exposure | 换位地图合计 |
+| --- | ---: | ---: | ---: | ---: |
+| relay | 12/14 | 10/14 | 10/14 | 18/21 |
+| expedition | 9/14 | 10/14 | 12/14 | 15/21 |
+| ring | 12/14 | 8/14 | 12/14 | 17/21 |
+
+relay 的最弱单局胜场由同批 expedition 的 9/14 提升至 10/14。relay 在闭合估价中计入沿途新拾取晶核在闭合之后的剩余价值，按对手能否先到标记折价，继续采用 expedition 的跨回合路径和安全复核。[第二轮复赛逐局](semifinal-2.jsonl)
+
+## 第二轮独立验收与循环
+
+冻结 relay 后，以 `Random(73221690).sample(range(81000000,90000000),51)` 抽取 51 张预留图。仍采用每个对手至少 82/102 单局、41/51 张换位地图的双门槛。
+
+| 对手 | 单局 | 换位地图 | 六局制 | 换位胜率 95% 区间 |
+| --- | ---: | ---: | ---: | ---: |
+| anneal | 78/102（76.5%） | 42/51（82.4%） | 17/17 | 69.8%～90.4% |
+| neural | 75/102（73.5%） | 42/51（82.4%） | 14/17 | 69.8%～90.4% |
+| adaptive_exposure | 83/102（81.4%） | 45/51（88.2%） | 17/17 | 76.6%～94.5% |
+
+三个对手的换位地图胜率均超过 80%，其中对 adaptive_exposure 同时通过单局门槛。与 expedition 首轮独立验收相比，最弱单局从 72/102 升至 75/102。两个估计来自不同的地图批次，2.9 个百分点的差异不足以确认稳定提升。保留 v1.3.0 expedition 为默认发布版，relay 保存在实验分支。[51 图逐局](validation-2.jsonl) · [relay 冻结源码](https://github.com/linxiaohil/team097_final/tree/18c0fb9/relay)
+
+第二轮沿用首轮六图循环的地图和三基线构建。relay 排名第一，六局制 6/6，换位地图 17/18，单局 33/36，正常局净分 +45,451。同期六图种子在筛选、复赛和独立验收中均未使用。[循环逐局](ladder-challenger-2.jsonl) · [四强排名](../../RANKINGS.md)
+
+复现时使用实验分支的冻结四文件，将 relay 放在本仓库的 `.bench/candidates/relay`，在本仓库根目录运行。并发上限为 5，构建串行预编译。
+
+```powershell
+$seeds = (python -c "from random import Random; print(*Random(73221690).sample(range(81000000,90000000),51))").Split(' ')
+python -B tools/matches.py --pair relay anneal --pair relay neural --pair relay adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 5 --out .bench/repeat-relay-validation.jsonl
+```

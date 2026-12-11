@@ -24,6 +24,7 @@ METHOD_ANCHORS = ('adaptive_exposure', 'c12', 'b2')
 CHAMPIONSHIP_ANCHORS = ('anneal', 'neural', 'adaptive_exposure')
 CHAMPIONSHIP_LADDER_SEEDS = range(67_203_141, 67_203_147)
 CHAMPIONSHIP_VALIDATION_SEEDS = Random(34211127).sample(range(30_000_000, 67_000_000), 51)
+SECOND_VALIDATION_SEEDS = Random(73221690).sample(range(81_000_000, 90_000_000), 51)
 
 
 @dataclass(frozen=True, order=True)
@@ -170,9 +171,9 @@ CHAMPIONSHIP_MATCH_HEADER = [
 ]
 
 
-def championship_ladder(anchors, challengers, pending):
+def championship_ladder(anchors, challengers, pending, label):
     lines = [
-        '## 四强同图循环榜', '',
+        f'### {label}', '',
         '三位基线和冻结候选两两交手。每对使用种子 67203141～67203146，'
         '同图换位共 12 局，分为两场六局制。全循环按六局胜数、换位地图胜数、单局胜数、正常局净分排序。'
         '相同排名键并列。地图胜率区间按单张地图计算。', '',
@@ -196,7 +197,7 @@ def championship_ladder(anchors, challengers, pending):
         if len(builds) != 4 or len(matches) != 6 or actual != {frozenset(pair) for pair in combinations(builds, 2)}:
             continue
         complete = True
-        lines += [f'### {candidate.label} 所在循环', '',
+        lines += [f'#### {candidate.label} 所在循环', '',
                   '| 名次 | 策略构建 | 六局胜场 | 换位地图胜场 | 单局胜场 | 正常局总得分 | 正常局净分 |',
                   '| ---: | --- | ---: | ---: | ---: | ---: | ---: |']
         standings = []
@@ -230,9 +231,9 @@ def championship_ladder(anchors, challengers, pending):
     return lines
 
 
-def championship_validation(series, pending):
+def championship_validation(series, pending, label):
     lines = [
-        '## 三对手 80% 门槛验收', '',
+        f'### {label}', '',
         '每组对阵使用 51 张预先抽取的地图，均同图交换出生点。单局与六局制结果一并列出。'
         '每个对手均须至少赢 82/102 单局和 41/51 张换位地图，两种实测比例均超过 80%。'
         '区间为按地图计算的 Wilson 95% 区间。', '',
@@ -249,7 +250,7 @@ def championship_validation(series, pending):
     if not by_candidate:
         return lines + ['暂无完整验收对阵。']
     for player, matchups in sorted(by_candidate.items()):
-        lines += [f'### {player.label}', '', *CHAMPIONSHIP_MATCH_HEADER]
+        lines += [f'#### {player.label}', '', *CHAMPIONSHIP_MATCH_HEADER]
         for opponent, group in sorted(matchups, key=lambda item: item[0]):
             lines.append(championship_match_row(group, player, opponent))
         if {opponent.name for opponent, _ in matchups} != set(CHAMPIONSHIP_ANCHORS):
@@ -270,6 +271,10 @@ def render():
         ('championship/ladder-challenger.jsonl', CHAMPIONSHIP_LADDER_SEEDS),
     ])
     championship, championship_pending = collect([('championship/validation.jsonl', CHAMPIONSHIP_VALIDATION_SEEDS)])
+    ladder_second, ladder_second_pending = collect([
+        ('championship/ladder-challenger-2.jsonl', CHAMPIONSHIP_LADDER_SEEDS),
+    ])
+    second, second_pending = collect([('championship/validation-2.jsonl', SECOND_VALIDATION_SEEDS)])
     early = [
         ('migration.jsonl', range(401, 404)), ('league.jsonl', range(401, 404)),
         ('tuning.jsonl', range(510, 513)), ('refinement.jsonl', range(620, 623)),
@@ -316,9 +321,18 @@ def render():
         '同一地图对多个对手重复使用，合计胜率的分母不能视为独立地图数。'
         '不同批次和对阵强度不能合成全局名次。',
         '',
-        *championship_ladder(ladder_anchors, ladder_challengers, ladder_anchors_pending + ladder_challengers_pending),
+        '## 四强同图循环榜',
         '',
-        *championship_validation(championship, championship_pending),
+        *championship_ladder(ladder_anchors, ladder_challengers,
+                             ladder_anchors_pending + ladder_challengers_pending, '第一轮'),
+        '',
+        *championship_ladder(ladder_anchors, ladder_second, ladder_anchors_pending + ladder_second_pending, '第二轮'),
+        '',
+        '## 三对手 80% 门槛验收',
+        '',
+        *championship_validation(championship, championship_pending, '第一轮 · 51 张预留图'),
+        '',
+        *championship_validation(second, second_pending, '第二轮 · 另一批 51 张预留图'),
         '',
         '## 新策略独立验收',
         '',

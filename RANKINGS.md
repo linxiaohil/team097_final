@@ -10,9 +10,11 @@
 
 ## 四强同图循环榜
 
+### 第一轮
+
 三位基线和冻结候选两两交手。每对使用种子 67203141～67203146，同图换位共 12 局，分为两场六局制。全循环按六局胜数、换位地图胜数、单局胜数、正常局净分排序。相同排名键并列。地图胜率区间按单张地图计算。
 
-### `expedition` `d6814bae` 所在循环
+#### `expedition` `d6814bae` 所在循环
 
 | 名次 | 策略构建 | 六局胜场 | 换位地图胜场 | 单局胜场 | 正常局总得分 | 正常局净分 |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: |
@@ -31,17 +33,57 @@
 | `expedition` `d6814bae` | `neural` `f68d40b0` | 9/12 | 6/6（100.0%） | 61.0%～100.0% | 2/2 | 17,147–7,706 | [ladder-challenger](results/championship/ladder-challenger.jsonl) |
 
 
+### 第二轮
+
+三位基线和冻结候选两两交手。每对使用种子 67203141～67203146，同图换位共 12 局，分为两场六局制。全循环按六局胜数、换位地图胜数、单局胜数、正常局净分排序。相同排名键并列。地图胜率区间按单张地图计算。
+
+#### `relay` `dd43a8b9` 所在循环
+
+| 名次 | 策略构建 | 六局胜场 | 换位地图胜场 | 单局胜场 | 正常局总得分 | 正常局净分 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | `relay` `dd43a8b9` | 6/6 | 17/18 | 33/36 | 59,793 | +45,451 |
+| 2 | `neural` `f68d40b0` | 3/6 | 9/18 | 17/36 | 33,102 | -5,168 |
+| 3 | `anneal` `779bebf3` | 2/6 | 5/18 | 11/36 | 25,880 | -19,740 |
+| 4 | `adaptive_exposure` `feb37389` | 1/6 | 5/18 | 11/36 | 25,745 | -20,543 |
+
+| 统计一方 | 对手 | 单局胜场 | 换位地图胜场 | 地图胜率 95% 区间 | 六局胜场 | 正常局总比分 | 记录 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `adaptive_exposure` `feb37389` | `anneal` `779bebf3` | 6/12 | 4/6（66.7%） | 30.0%～90.3% | 1/2 | 11,906–10,833 | [ladder-anchors](results/championship/ladder-anchors.jsonl) |
+| `adaptive_exposure` `feb37389` | `neural` `f68d40b0` | 5/12 | 1/6（16.7%） | 3.0%～56.4% | 0/2 | 10,185–13,635 | [ladder-anchors](results/championship/ladder-anchors.jsonl) |
+| `relay` `dd43a8b9` | `adaptive_exposure` `feb37389` | 12/12 | 6/6（100.0%） | 61.0%～100.0% | 2/2 | 21,820–3,654 | [ladder-challenger-2](results/championship/ladder-challenger-2.jsonl) |
+| `anneal` `779bebf3` | `neural` `f68d40b0` | 5/12 | 3/6（50.0%） | 18.8%～81.2% | 1/2 | 11,007–12,819 | [ladder-anchors](results/championship/ladder-anchors.jsonl) |
+| `relay` `dd43a8b9` | `anneal` `779bebf3` | 12/12 | 6/6（100.0%） | 61.0%～100.0% | 2/2 | 20,895–4,040 | [ladder-challenger-2](results/championship/ladder-challenger-2.jsonl) |
+| `relay` `dd43a8b9` | `neural` `f68d40b0` | 9/12 | 5/6（83.3%） | 43.6%～97.0% | 2/2 | 17,078–6,648 | [ladder-challenger-2](results/championship/ladder-challenger-2.jsonl) |
+
+
 ## 三对手 80% 门槛验收
+
+### 第一轮 · 51 张预留图
 
 每组对阵使用 51 张预先抽取的地图，均同图交换出生点。单局与六局制结果一并列出。每个对手均须至少赢 82/102 单局和 41/51 张换位地图，两种实测比例均超过 80%。区间为按地图计算的 Wilson 95% 区间。
 
-### `expedition` `d6814bae`
+#### `expedition` `d6814bae`
 
 | 统计一方 | 对手 | 单局胜场 | 换位地图胜场 | 地图胜率 95% 区间 | 六局胜场 | 正常局总比分 | 记录 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | `expedition` `d6814bae` | `adaptive_exposure` `feb37389` | 74/102 | 39/51（76.5%） | 63.2%～86.0% | 16/17 | 137,611–71,260 | [validation](results/championship/validation.jsonl) |
 | `expedition` `d6814bae` | `anneal` `779bebf3` | 83/102 | 48/51（94.1%） | 84.1%～98.0% | 17/17 | 151,004–62,387 | [validation](results/championship/validation.jsonl) |
 | `expedition` `d6814bae` | `neural` `f68d40b0` | 72/102 | 42/51（82.4%） | 69.8%～90.4% | 16/17 | 138,923–72,019 | [validation](results/championship/validation.jsonl) |
+
+尚未达到三个对手各超过 80% 的门槛。
+
+
+### 第二轮 · 另一批 51 张预留图
+
+每组对阵使用 51 张预先抽取的地图，均同图交换出生点。单局与六局制结果一并列出。每个对手均须至少赢 82/102 单局和 41/51 张换位地图，两种实测比例均超过 80%。区间为按地图计算的 Wilson 95% 区间。
+
+#### `relay` `dd43a8b9`
+
+| 统计一方 | 对手 | 单局胜场 | 换位地图胜场 | 地图胜率 95% 区间 | 六局胜场 | 正常局总比分 | 记录 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `relay` `dd43a8b9` | `adaptive_exposure` `feb37389` | 83/102 | 45/51（88.2%） | 76.6%～94.5% | 17/17 | 149,675–59,954 | [validation-2](results/championship/validation-2.jsonl) |
+| `relay` `dd43a8b9` | `anneal` `779bebf3` | 78/102 | 42/51（82.4%） | 69.8%～90.4% | 17/17 | 146,655–66,816 | [validation-2](results/championship/validation-2.jsonl) |
+| `relay` `dd43a8b9` | `neural` `f68d40b0` | 75/102 | 42/51（82.4%） | 69.8%～90.4% | 14/17 | 137,401–72,592 | [validation-2](results/championship/validation-2.jsonl) |
 
 尚未达到三个对手各超过 80% 的门槛。
 
