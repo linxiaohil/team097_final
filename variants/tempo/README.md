@@ -10,17 +10,19 @@
 
 密集短圈能及早兑现得分，却可能给对手腾出大片高价值空间。与更愿意承担轮廓暴露风险的 b2 直接交手，短闭环的优势不稳定。
 
-## 构建和运行
+## 独立包与运行
 
-将完整仓库检出至决赛材料包的 `bots/team097_final`。需要 Python 3.9+、CMake 3.16+ 和 C++17 工具链。Windows 的 MinGW 需要 `g++` 和 `mingw32-make`。从材料包根目录执行以下两局即可在同一地图上互换出生点。
+将解压出的 `bot.json`、`CMakeLists.txt`、`README.md` 和 `strategy.hpp` 放在决赛材料包的 `bots/team097_final_tempo/` 下。发布包的 `strategy.hpp` 已包含本版完整策略。需要 Python 3.9+、CMake 3.16+ 和 C++17 编译器。Windows 使用 MinGW 时将 `g++` 和 `mingw32-make` 加入 PATH。[本版 ZIP](https://github.com/linxiaohil/team097_final/archive/refs/tags/strategy-tempo.zip)
+
+从材料包根目录运行以下两局，与本地的初赛策略 `team097_c12` 交换出生点。
 
 ```powershell
-python -m engine bots/team097_final/variants/tempo bots/team097_final/variants/v3 --stage finals --seed 510
-python -m engine bots/team097_final/variants/v3 bots/team097_final/variants/tempo --stage finals --seed 510
+python -m engine team097_final_tempo team097_c12 --stage finals --seed 510
+python -m engine team097_c12 team097_final_tempo --stage finals --seed 510
 ```
 
-`bot.json`、`CMakeLists.txt` 和 `strategy.hpp` 是该目录的构建入口，编译还会读取同仓库的 [规划器](../../src/planner.hpp)。本版由本队的 [v3](../v3/README.md) 派生，SDK 与裁判由赛事提供。策略仅使用 C++ 标准库。[初赛代码来源](https://github.com/linxiaohil/team097)
+本版由本队决赛策略 `v3` 派生，SDK 与裁判由赛事材料包提供。[初赛仓库](https://github.com/linxiaohil/team097) · [决赛源码](https://github.com/linxiaohil/team097_final/tree/6f4a212f3b6b21587438c178a73979f250de97c6/variants/tempo)
 
 ## 对战记录
 
-在调参图 510、511、512 上，对 v3 为 5 胜 1 负，对 b2 和 core 均为 3 胜 3 负，两组分别以总分少 1231 和 1848 分告负。 每张图的两局共用晶核位置序列。[调参局](../../results/tuning.jsonl) · [定版局](../../results/refinement.jsonl) · [验收与复现方法](../../results/README.md)
+在调参图 510、511、512 上，对 v3 为 5 胜 1 负，对 b2 和 core 均为 3 胜 3 负，两组分别以总分少 1231 和 1848 分告负。 每张图的两局共用晶核位置序列。[调参局](https://github.com/linxiaohil/team097_final/blob/6f4a212f3b6b21587438c178a73979f250de97c6/results/tuning.jsonl) · [定版局](https://github.com/linxiaohil/team097_final/blob/6f4a212f3b6b21587438c178a73979f250de97c6/results/refinement.jsonl) · [验收与复现方法](https://github.com/linxiaohil/team097_final/blob/6f4a212f3b6b21587438c178a73979f250de97c6/results/README.md)

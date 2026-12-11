@@ -6,6 +6,8 @@
 
 ## 策略入口
 
+每个策略的独立下载包只包含 `strategy.hpp`、`bot.json`、`CMakeLists.txt` 和该版 `README.md`。发布包可放入决赛材料包单独构建。[adaptive 发布包](https://github.com/linxiaohil/team097_final/releases/download/v1.0.0/team097_final-v1.0.0.zip) · [各策略标签](https://github.com/linxiaohil/team097_final/tags)
+
 | 版本 | 继承与打法 |
 | --- | --- |
 | [c12](variants/c12/README.md) | 初赛 c12，枚举四边闭环，寻找能安全落笔的长边。 |
@@ -33,3 +35,5 @@ python -m engine team097_final bots/team097_final/variants/b2 --stage finals --s
 ```
 
 官方命令将单局保存至材料包的 `replays/`，本地可用 `index.html` 查看。策略使用 C++ 标准库，由本队初赛的闭环搜索与拦截源码迁移而来，裁判和 SDK 由赛事材料包提供。[初赛仓库](https://github.com/linxiaohil/team097)
+
+在开发仓库根目录运行 `python -B tools/package_strategy.py c12 .bench/export/c12` 可从当前提交导出四文件目录。将 `c12` 换成其他策略名即可导出对应版本。
