@@ -1,59 +1,28 @@
-# team097 决赛策略
+# neural 决赛版
 
-**当前参赛版为 v1.2.0，默认策略为 `anneal`。** 模拟退火在 v1.1.0 的闭环搜索上允许暂时接受降分路线，并保存收益最高的安全候选。备用策略 `neural` 用旧决赛回放训练的轻量网络估算对手的下一步，调整轮廓暴露风险。[默认提交包](https://github.com/linxiaohil/team097_final/releases/download/v1.2.0/team097_final-v1.2.0.zip) · [神经网络版](https://github.com/linxiaohil/team097_final/archive/refs/tags/strategy-neural.zip)
+基于 adaptive_exposure，在 C++ 中内置 12 输入、8 个 ReLU 隐藏单元的小型神经网络。模型评估对手每个可行首指令，输入包括直行、领土归属、闭合、截断、两方轮廓长度、束斑距离、关键图形区、加速区和前方通行距离。候选分数经 softmax 转为方向概率，由最早到达搜索传递到新轮廓风险折价。首步避碰、现有轮廓保护及新轮廓的硬淘汰条件沿用 adaptive_exposure。
 
-在同一批 51 张预留图上，对 v1.1.0、决赛 c12 和 b2 的换位胜场，退火版为 **31、37、36**，神经网络版为 **27、39、29**。三图六局制下，两种策略在三个对手上均合计赢 **40/51** 场。排名同时列出赛制和对手，随决赛结果更新。[决赛策略排名](RANKINGS.md) · [本轮实验与奖励分](results/finals-methods/README.md) · [v1.1.0 预算实验](results/search-budget/README.md)
+## 训练与验证
 
-## 决赛版本记录
+采用旧决赛裁判回放监督学习，标签为本回合对手实际有效方向。训练地图种子为 730、731、732、803，共 48 局、56,129 样本。种子 804 用于选择训练轮次，805 用于离线验证。805 的 14,111 个有效样本中，模型准确率为 84.86%，对数损失为 0.48294。直行优先基线分别为 84.51% 和 0.52751。训练样本来自既有内部 Bot 对局，未知对手上的方向预测与实战效果需通过独立地图评估。
 
-本仓库只收录决赛策略、发布记录和决赛规则下的对战结果。初赛标签用于追溯决赛策略的来源。每次发布决赛版本时，在表首补充日期、标签、改动和对应提交。
-
-| 日期 | 版本或阶段 | 更新内容 | 对应提交 |
-| --- | --- | --- | --- |
-| 2026-12-12 | [v1.2.0 退火与方向预测](https://github.com/linxiaohil/team097_final/releases/tag/v1.2.0) | 加入退火、神经网络、赏金战术及 Python 独立重写。51 图确认两名候选，选择 anneal。编译与对局各限 6，支持按座位恢复测试。 | [冻结策略 92ee3d9](https://github.com/linxiaohil/team097_final/commit/92ee3d922109d3aae4ba762c62ced8b6526b0bae) · [发布快照](https://github.com/linxiaohil/team097_final/tree/v1.2.0) |
-| 2026-12-12 | [v1.1.0 搜索预算](https://github.com/linxiaohil/team097_final/releases/tag/v1.1.0) | 默认提交改为 adaptive_exposure，另存低预算版。完成 6 张开发图和 51 张预留图的换位对照，清理四个开发候选目录。 | [冻结策略 f37d342](https://github.com/linxiaohil/team097_final/commit/f37d3422c8b865e3c84783cd2c3238e02ab7756f) · [发布快照](https://github.com/linxiaohil/team097_final/tree/v1.1.0) |
-| 2026-12-11 | [v1.0.0 四文件发布包](https://github.com/linxiaohil/team097_final/releases/tag/v1.0.0) | 将已验收的 adaptive 打成独立包，替换首次发布的整仓 ZIP。七个决赛策略各有独立标签。 | [导出工具 264cbdc](https://github.com/linxiaohil/team097_final/commit/264cbdc1d2cf480f027a903f2c699b29d899ab79) · [adaptive 发布快照 d5b0440](https://github.com/linxiaohil/team097_final/commit/d5b04403094392b72dceae1d9d67cc280469a38c) |
-| 2026-12-11 | v1.0.0 首次定版 | 从决赛 v3 派生主动争核版 core 和固定短圈版 tempo，再从 core 派生动态收圈版 adaptive。选定并冻结 adaptive 后，在六张预留地图上完成串行验收。 | [验收源码 6f4a212](https://github.com/linxiaohil/team097_final/commit/6f4a212f3b6b21587438c178a73979f250de97c6) |
-| 2026-12-11 | 首轮决赛迁移 | 迁移 c12、v3、b2、v2，初始提交入口为 c12。适配持核两步移动、碰撞、闭合奖励与截断赏金，并完成同图换位对照。 | [首轮源码 d2a35ab](https://github.com/linxiaohil/team097_final/commit/d2a35abdf194d6e08ad32b86f66bd4e66ab27621) |
-
-## 策略入口
-
-每个决赛标签的根目录都包含 `strategy.hpp`、`bot.json`、`CMakeLists.txt` 和该版 `README.md`，可在决赛材料包中单独构建。[v1.2.0 下载页](https://github.com/linxiaohil/team097_final/releases/tag/v1.2.0)
-
-| 决赛策略 | 对应初赛标签 | 迁移或派生关系 | 决赛发布标签 |
-| --- | --- | --- | --- |
-| [c12](variants/c12/README.md) | [strategy-c12](https://github.com/linxiaohil/team097/tree/strategy-c12) | 从初赛 c12 直接迁移，保留四边闭环搜索。 | [strategy-c12](https://github.com/linxiaohil/team097_final/tree/strategy-c12) |
-| [v3](variants/v3/README.md) | [strategy-v3](https://github.com/linxiaohil/team097/tree/strategy-v3) | 从初赛 v3 直接迁移，根据敌方轮廓侵入己方领地的面值调整拦截深度。 | [strategy-v3](https://github.com/linxiaohil/team097_final/tree/strategy-v3) |
-| [b2](variants/b2/README.md) | [strategy-b2](https://github.com/linxiaohil/team097/tree/strategy-b2) | 从初赛 b2 直接迁移，根据轮廓暴露时间和对手行为估算风险。 | [strategy-b2](https://github.com/linxiaohil/team097_final/tree/strategy-b2) |
-| [v2](variants/v2/README.md) | [v2](https://github.com/linxiaohil/team097/tree/v2) | 从初赛 v2 直接迁移，以大圈反夺地为主，保留短距离截线。 | [strategy-v2](https://github.com/linxiaohil/team097_final/tree/strategy-v2) |
-| [core](variants/core/README.md) | [strategy-v3](https://github.com/linxiaohil/team097/tree/strategy-v3) | 决赛新增，从决赛 v3 派生，比较争核、围地和截线的收益。 | [strategy-core](https://github.com/linxiaohil/team097_final/tree/strategy-core) |
-| [tempo](variants/tempo/README.md) | [strategy-v3](https://github.com/linxiaohil/team097/tree/strategy-v3) | 决赛新增，从决赛 v3 派生，将闭环固定成本从 38 降到 16。 | [strategy-tempo](https://github.com/linxiaohil/team097_final/tree/strategy-tempo) |
-| [adaptive](variants/adaptive/README.md) | [strategy-v3](https://github.com/linxiaohil/team097/tree/strategy-v3) | 决赛新增，由决赛 v3 经 core 派生。持核或临近终局时缩短收圈周期。 | [strategy-adaptive](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive) · [v1.0.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.0.0) |
-| [adaptive_exposure](variants/adaptive_exposure/README.md) | [v3](https://github.com/linxiaohil/team097/tree/strategy-v3)、[c12](https://github.com/linxiaohil/team097/tree/strategy-c12)、[b2](https://github.com/linxiaohil/team097/tree/strategy-b2) | 从决赛 adaptive 派生，结合 c12 四边搜索和 b2 暴露估价，增加收圈候选和迭代预算。 | [strategy-adaptive_exposure](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive_exposure) · [v1.1.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.1.0) |
-| [adaptive_exposure_fast](variants/adaptive_exposure_fast/README.md) | 同上 | 与 v1.1.0 相同的决策算法，使用较短的搜索截止和较低的迭代上限。 | [strategy-adaptive_exposure_fast](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive_exposure_fast) |
-| [anneal](variants/anneal/README.md) | 经 v1.1.0 继承 v3、c12、b2 | 在闭环搜索中加入降温和重新升温，保留最优解，结合晶核、赏金和返程风险选路。 | [strategy-anneal](https://github.com/linxiaohil/team097_final/tree/strategy-anneal) · [v1.2.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.2.0) |
-| [neural](variants/neural/README.md) | 同上 | 用旧决赛回放训练下一步方向预测器，在线 C++ 推理，据此调整候选闭环的风险折价。 | [strategy-neural](https://github.com/linxiaohil/team097_final/tree/strategy-neural) |
-
-决赛实验候选 [reward](variants/reward/README.md) 评估存活截断、易主及闭合收益，[hybrid](variants/hybrid/README.md) 将其与退火组合。[python_tactical](variants/python_tactical/README.md) 是用 Python SDK 实现的独立策略，使用 `bot.json`、`strategy.py`、`requirements.txt` 和 `README.md`。这三个候选的开发对照均可从排名页核对。
-
-## 决赛决策
-
-回合从 SDK 的 `turn.finals` 读取晶核持有者、时长、预告坐标与倒计时。两步运动在起步时确定，分别检查中间格和落点。初赛按领地周长扣分的估价已移除。现在按新增领地的面值估算闭环，持核时另加取整后的 30% 奖励。截线收益包含普通或逆风赏金和可能的晶核易主。
-
-提交版在预告或落地时搜索最多 14 回合的争核路线，也检查当前轮廓的安全返程余量。常态闭环的固定成本为 38。持核或全局只剩 35 回合时降到 16，持核不超过 10 回合时降到 8。每回合根据裁判局面重算，对手抢先收线或双方同时闭合时，实际收益可能偏离规划值。
+初赛来源为 v3 的决赛适配，并结合初赛 c12、b2 的决赛迁移版。完整比赛推演沿用 adaptive_exposure 的动态晶核、闭合收益及搜索预算。同一组 51 张预留图上，对 v1.1.0、决赛 c12、决赛 b2 分别赢下 27、39、29 场换位对决，三图六局制为 11/17、15/17、14/17。306 局的平均往返约 7.87 毫秒，最大 47.630 毫秒，零响应错误。对 v1.1.0 的地图胜率区间为 39.5%～65.9%。[初赛仓库](https://github.com/linxiaohil/team097) · [决赛实验](https://github.com/linxiaohil/team097_final/tree/master/results/finals-methods)
 
 ## 使用
 
-把完整仓库放在材料包的 `bots/team097_final`。本地需要 Python 3.9+、CMake 3.16+ 和 C++17 编译器。Windows 使用 MinGW 时还需在 PATH 中提供 `g++` 和 `mingw32-make`。平台按照材料包约定构建 `master` 分支。以下命令在材料包根目录运行，`team097_c12` 是材料包中保留的初赛原版，第三条使用同仓库的决赛版 b2。
+发布包含 `strategy.hpp`、`CMakeLists.txt`、`bot.json`、`README.md` 四个文件。将四个文件置于决赛材料包的 `bots/neural/` 下，由材料包的 C++17 SDK 构建。在线推理只使用 C++ 标准库，权重已固化，无需额外模型文件。材料包根目录可用以下命令对战。
 
 ```powershell
-python -m engine team097_final team097_c12 --stage finals --seed 730
-python -m engine team097_c12 team097_final --stage finals --seed 730
-python -m engine team097_final bots/team097_final/variants/b2 --stage finals --seed 730
+python -m engine neural team097_c12 --stage finals --seed 107688
 ```
 
-官方命令将单局保存至材料包的 `replays/`，本地可用 `index.html` 查看。策略使用 C++ 标准库，由本队初赛的闭环搜索与拦截源码迁移而来，裁判和 SDK 由赛事材料包提供。[初赛仓库](https://github.com/linxiaohil/team097)
+从决赛开发仓库直接测试时，使用 `bots/team097_final/variants/neural` 作为 Bot 的路径。使用 `tools/package_strategy.py` 可从开发提交导出独立提交包。
 
-在开发仓库根目录运行 `python -B tools/package_strategy.py c12 .bench/export/c12` 可从当前提交导出四文件目录。将 `c12` 换成其他策略名即可导出对应版本。
+## 重训
 
-批量对战工具 `tools/matches.py` 的编译与运行并发默认均为 6，参数范围均为 1～6。上次测试被中断时，用相同的 `--pair`、`--seeds` 和 `--out` 加 `--resume`，工具会核对已记录的构建并补跑缺失座位。
+在决赛开发仓库根目录执行以下命令，把 `$replays` 指向存有原始裁判 JSON 的目录。原始运行使用本地 `.bench/holdout-replays`。训练脚本按地图种子划分样本，按调优集对数损失选择训练轮次，并输出权重和样本证据。对局文件名和 SHA-256 收录在训练记录中。[训练记录](https://github.com/linxiaohil/team097_final/blob/master/results/finals-methods/neural_training.json)
+
+```powershell
+$replays = '.bench/holdout-replays'
+python -B tools/train_neural.py $replays .bench/retrained-neural.hpp .bench/retrained-neural.json --epochs 5
+```
