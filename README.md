@@ -4,19 +4,29 @@
 
 六张调参后留出的随机图，每图换位，六种对手，共 72 局。提交版 **52 胜 20 负**，三图六局制 **9 胜 3 负**，双方零响应错误。四个决赛迁移版中，对 c12 为 6–6，对 v3 为 8–4，对 b2 为 5–7，对 v2 为 9–3。另两种陪练各为 12–0。正式固定地图尚未实测。[逐局结果、回放与复现命令](results/README.md)
 
+## 决赛版本记录
+
+本仓库只收录决赛策略、发布记录和决赛规则下的对战结果。初赛标签用于追溯决赛策略的来源。每次发布决赛版本时，在表首补充日期、标签、改动和对应提交。
+
+| 日期 | 版本或阶段 | 更新内容 | 对应提交 |
+| --- | --- | --- | --- |
+| 2026-12-11 | [v1.0.0 四文件发布包](https://github.com/linxiaohil/team097_final/releases/tag/v1.0.0) | 将已验收的 adaptive 打成独立包，替换首次发布的整仓 ZIP。七个决赛策略各有独立标签。 | [导出工具 264cbdc](https://github.com/linxiaohil/team097_final/commit/264cbdc1d2cf480f027a903f2c699b29d899ab79) · [adaptive 发布快照 d5b0440](https://github.com/linxiaohil/team097_final/commit/d5b04403094392b72dceae1d9d67cc280469a38c) |
+| 2026-12-11 | v1.0.0 首次定版 | 从决赛 v3 派生主动争核版 core 和固定短圈版 tempo，再从 core 派生动态收圈版 adaptive。选定并冻结 adaptive 后，在六张预留地图上完成串行验收。 | [验收源码 6f4a212](https://github.com/linxiaohil/team097_final/commit/6f4a212f3b6b21587438c178a73979f250de97c6) |
+| 2026-12-11 | 首轮决赛迁移 | 迁移 c12、v3、b2、v2，初始提交入口为 c12。适配持核两步移动、碰撞、闭合奖励与截断赏金，并完成同图换位对照。 | [首轮源码 d2a35ab](https://github.com/linxiaohil/team097_final/commit/d2a35abdf194d6e08ad32b86f66bd4e66ab27621) |
+
 ## 策略入口
 
-每个策略的独立下载包只包含 `strategy.hpp`、`bot.json`、`CMakeLists.txt` 和该版 `README.md`。发布包可放入决赛材料包单独构建。[adaptive 发布包](https://github.com/linxiaohil/team097_final/releases/download/v1.0.0/team097_final-v1.0.0.zip) · [各策略标签](https://github.com/linxiaohil/team097_final/tags)
+每个决赛标签的根目录都包含 `strategy.hpp`、`bot.json`、`CMakeLists.txt` 和该版 `README.md`，可在决赛材料包中单独构建。[下载当前参赛版 adaptive](https://github.com/linxiaohil/team097_final/releases/download/v1.0.0/team097_final-v1.0.0.zip)
 
-| 版本 | 继承与打法 |
-| --- | --- |
-| [c12](variants/c12/README.md) | 初赛 c12，枚举四边闭环，寻找能安全落笔的长边。 |
-| [v3](variants/v3/README.md) | 初赛 v3，根据对手侵入己方领地的轮廓面值决定拦截深度。 |
-| [b2](variants/b2/README.md) | 初赛 b2，根据轮廓画出的移动步和对手行为估算暴露风险。 |
-| [v2](variants/v2/README.md) | 初赛 v2，以大圈反夺地为主，保留短距离截线。 |
-| [core](variants/core/README.md) | 从 v3 派生，同时比较争核、围地和截线。 |
-| [tempo](variants/tempo/README.md) | 从 v3 派生，固定降低闭环成本，优先兑现较短路线。 |
-| [adaptive](variants/adaptive/README.md) | 从 core 派生，持核、持核即将到期或终局时加快收圈。 |
+| 决赛策略 | 对应初赛标签 | 迁移或派生关系 | 决赛发布标签 |
+| --- | --- | --- | --- |
+| [c12](variants/c12/README.md) | [strategy-c12](https://github.com/linxiaohil/team097/tree/strategy-c12) | 从初赛 c12 直接迁移，保留四边闭环搜索。 | [strategy-c12](https://github.com/linxiaohil/team097_final/tree/strategy-c12) |
+| [v3](variants/v3/README.md) | [strategy-v3](https://github.com/linxiaohil/team097/tree/strategy-v3) | 从初赛 v3 直接迁移，根据敌方轮廓侵入己方领地的面值调整拦截深度。 | [strategy-v3](https://github.com/linxiaohil/team097_final/tree/strategy-v3) |
+| [b2](variants/b2/README.md) | [strategy-b2](https://github.com/linxiaohil/team097/tree/strategy-b2) | 从初赛 b2 直接迁移，根据轮廓暴露时间和对手行为估算风险。 | [strategy-b2](https://github.com/linxiaohil/team097_final/tree/strategy-b2) |
+| [v2](variants/v2/README.md) | [v2](https://github.com/linxiaohil/team097/tree/v2) | 从初赛 v2 直接迁移，以大圈反夺地为主，保留短距离截线。 | [strategy-v2](https://github.com/linxiaohil/team097_final/tree/strategy-v2) |
+| [core](variants/core/README.md) | [strategy-v3](https://github.com/linxiaohil/team097/tree/strategy-v3) | 决赛新增，从决赛 v3 派生，比较争核、围地和截线的收益。 | [strategy-core](https://github.com/linxiaohil/team097_final/tree/strategy-core) |
+| [tempo](variants/tempo/README.md) | [strategy-v3](https://github.com/linxiaohil/team097/tree/strategy-v3) | 决赛新增，从决赛 v3 派生，将闭环固定成本从 38 降到 16。 | [strategy-tempo](https://github.com/linxiaohil/team097_final/tree/strategy-tempo) |
+| [adaptive](variants/adaptive/README.md) | [strategy-v3](https://github.com/linxiaohil/team097/tree/strategy-v3) | 决赛新增，由决赛 v3 经 core 派生。持核或临近终局时缩短收圈周期。 | [strategy-adaptive](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive) · [v1.0.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.0.0) |
 
 ## 决赛决策
 
