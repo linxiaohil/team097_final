@@ -2,7 +2,7 @@
 import argparse
 import json
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from contextlib import ExitStack
 from hashlib import sha256
 import os
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT.parents[1]
 sys.path.insert(0, str(KIT))
 
-from engine.maps import generate
+from engine.maps import generate, load_map
 from engine.match import Match, ProcessBot
 from engine.protocol import dumps
 from engine.replay import verify_replay
@@ -79,9 +79,16 @@ class BuiltBot(ProcessBot):
                  str(self.binary), '--cwd', str(self.directory)], KIT)
 
 
+def read_manual_map(path):
+    data = path.read_bytes()
+    digest = sha256(data).hexdigest()
+    board, _ = load_map({'file': data.decode('utf-8'), 'sha256': digest}, stage='finals')
+    return board.to_payload(), digest
+
+
 def play(job):
-    names, seed, builds, replay_dir = job
-    board = generate(seed, 'finals')
+    names, seed, builds, replay_dir, *manual = job
+    board = manual[0][0] if manual else generate(seed, 'finals')
     with ExitStack() as resources:
         bots = [BuiltBot(name, builds[name][0]) if builds[name][0] else ProcessBot(bot_dir(name)) for name in names]
         for bot in bots:
@@ -105,16 +112,21 @@ def play(job):
                p99_ms=[us[(99 * len(us) - 1) // 100] / 1000 if us else 0 for us in samples],
                over_100ms=[sum(t >= 100_000 for t in us) for us in samples],
                requests=len(times))
+    prefix = ''
+    if manual:
+        digest = manual[0][1]
+        row.update(map_id=board['id'], map_sha256=digest)
+        prefix = digest[:16] + '-'
     if replay_dir:
-        verify_replay(replay)
-        path = replay_dir / f'{seed}-{names[0]}-{names[1]}.json'
+        verify_replay(replay, board=board)
+        path = replay_dir / f'{prefix}{seed}-{names[0]}-{names[1]}.json'
         path.write_text(dumps(replay), encoding='utf-8')
     return row
 
 
-def pending_jobs(path, jobs, builds):
+def pending_jobs(path, jobs, builds, map_sha256=None):
     """Validate prior rows before resuming the identical schedule."""
-    planned = {(tuple(names), seed) for names, seed, _, _ in jobs}
+    planned = {(tuple(job[0]), job[1]) for job in jobs}
     done = set()
     if path.exists():
         with path.open(encoding='utf-8') as source:
@@ -123,6 +135,7 @@ def pending_jobs(path, jobs, builds):
                 names = tuple(row['players'])
                 key = names, row['seed']
                 if (key in done or key not in planned or row['core_seed'] != row['seed']
+                        or row.get('map_sha256') != map_sha256
                         or row['builds'] != [builds[n][1] for n in names]
                         or not all(k in row for k in ('reason', 'winner', 'turns', 'score', 'errors'))):
                     raise ValueError(f'{path}:{number}: result differs from the requested run')
@@ -133,15 +146,24 @@ def pending_jobs(path, jobs, builds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pair', nargs=2, action='append', required=True, metavar=('A', 'B'))
-    parser.add_argument('--seeds', nargs='+', type=int, required=True)
-    parser.add_argument('--jobs', type=int, choices=range(1, 7), default=6,
-                        help='Concurrent matches, at most six')
-    parser.add_argument('--build-jobs', type=int, choices=range(1, 7), default=6,
-                        help='Concurrent bot builds, one compiler job per build')
+    parser.add_argument('--seeds', nargs='+', type=int, help='Map and core seeds, or just core seeds for a hand-drawn map')
+    parser.add_argument('--map-file', type=Path, help='Use one official finals JSON map for all games and both seats')
+    parser.add_argument('--jobs', type=int, choices=range(1, 6), default=5,
+                        help='Concurrent matches, at most five')
+    parser.add_argument('--build-jobs', type=int, choices=range(1, 6), default=1,
+                        help='Precompile bots sequentially by default; up to five single-job builds')
     parser.add_argument('--out', type=Path, required=True, help='New JSON Lines file')
     parser.add_argument('--resume', action='store_true', help='Keep completed seats for the same builds and schedule')
     parser.add_argument('--replays', type=Path, help='Also save and independently verify each replay')
     args = parser.parse_args()
+    if args.seeds is None:
+        if args.map_file is None:
+            parser.error('Specify --seeds for random maps or --map-file for a hand-drawn map')
+        args.seeds = [1]
+    try:
+        manual = read_manual_map(args.map_file) if args.map_file is not None else None
+    except (OSError, ValueError) as exc:
+        parser.error(f'{args.map_file}: {exc}')
     if len(set(args.seeds)) != len(args.seeds):
         parser.error('Use distinct map seeds')
     if any(a == b for a, b in args.pair) or len({frozenset(pair) for pair in args.pair}) != len(args.pair):
@@ -153,22 +175,27 @@ def main():
     tempfile.tempdir = str(tmp)
     names = sorted({n for pair in args.pair for n in pair})
     os.environ['CMAKE_BUILD_PARALLEL_LEVEL'] = '1'
+    print(f'Preparing {len(names)} bots (up to {args.build_jobs} simultaneous builds)...', flush=True)
     with ThreadPoolExecutor(args.build_jobs) as builders:
         builds = dict(zip(names, builders.map(build, names)))
+    print(f'All bots ready; match concurrency: {args.jobs}.', flush=True)
     if args.replays:
         args.replays.mkdir(parents=True, exist_ok=True)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     jobs = [(names, seed, builds, args.replays) for seed in args.seeds
             for pair in args.pair for names in (pair, pair[::-1])]
+    if manual:
+        jobs = [(*job, manual) for job in jobs]
     if args.resume:
-        jobs = pending_jobs(args.out, jobs, builds)
+        jobs = pending_jobs(args.out, jobs, builds, manual[1] if manual else None)
     with args.out.open('a' if args.resume else 'x', encoding='utf-8') as out, ExitStack() as resources:
         if args.jobs == 1:
             results = map(play, jobs)
         else:
             # Each referee has its own Python interpreter and timing threads.
             pool = resources.enter_context(ProcessPoolExecutor(args.jobs))
-            results = pool.map(play, jobs)
+            futures = [pool.submit(play, job) for job in jobs]
+            results = (future.result() for future in as_completed(futures))
         for row in results:
             print(dumps(row), file=out, flush=True)
             print(row['seed'], *row['players'], row['score'], 'errors', row['errors'], flush=True)

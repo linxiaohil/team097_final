@@ -158,6 +158,7 @@ def render():
         ('search-budget/low_budget.jsonl', BUDGET_SEEDS[6:]),
     ])
     methods, methods_pending = collect([('finals-methods/validation.jsonl', METHOD_SEEDS[6:])])
+    friendly, friendly_pending = collect([('head-to-head/20261212.jsonl', (18122026, 18122027, 18122028))])
     recheck, recheck_pending = collect([('finals-methods/release-recheck.jsonl', METHOD_SEEDS[6:])])
     controls, controls_pending = collect([
         ('finals-methods/anneal-ablation.jsonl', METHOD_SEEDS[6:]),
@@ -205,6 +206,7 @@ def render():
         *comparison(budget, {'adaptive_exposure', 'adaptive_exposure_fast'}, ('adaptive', 'c12', 'b2')),
     ]
     for heading, series, pending in [
+        ('三策略直接交手（3 图友谊赛）', friendly, friendly_pending),
         ('独立验收对阵明细', methods + controls + budget + acceptance,
          methods_pending + controls_pending + budget_pending + acceptance_pending),
         ('发布源码复测（同图，单列）', recheck, recheck_pending),

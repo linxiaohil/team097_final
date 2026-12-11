@@ -56,4 +56,20 @@ python -m engine team097_final bots/team097_final/variants/b2 --stage finals --s
 
 在开发仓库根目录运行 `python -B tools/package_strategy.py c12 .bench/export/c12` 可从当前提交导出四文件目录。将 `c12` 换成其他策略名即可导出对应版本。
 
-批量对战工具 `tools/matches.py` 的编译与运行并发默认均为 6，参数范围均为 1～6。上次测试被中断时，用相同的 `--pair`、`--seeds` 和 `--out` 加 `--resume`，工具会核对已记录的构建并补跑缺失座位。
+批量对战工具 `tools/matches.py` 先逐个预编译、复用缓存，所有策略就绪后才开始对局。默认一次编译 1 个策略、同时运行最多 5 局。`--build-jobs` 和 `--jobs` 均可选 1～5，每个编译任务只用一个构建作业。每局完成后立即记录结果。中断后，在原命令末尾加 `--resume` 可补跑缺失座位。
+
+## 手绘决赛地图
+
+在本机浏览器打开 [map-editor.html](map-editor.html)。选「新建空白地图」或「示例地图」开始，也可以导入以前保存的决赛 JSON。在 41×41 画板上拖绘缺陷和关键图形，分别设置 A、B、C 的加速覆盖和标记点。选择出生点工具时，点击的是 3×3 出生区的中心。默认按 180° 镜像落笔，可随时关闭。页面会检查连通性、出生区、标记点最短路等规则，点击错误可定位问题。
+
+校验通过后按「保存 JSON」。在本仓库根目录用 `--map-file` 指向下载的文件（路径可含空格），即可在同一张手绘图上交换出生点打两局。下面假设下载的地图在当前目录名为 `final-map.json`。
+
+```powershell
+python -B tools/matches.py --pair anneal neural --map-file "./final-map.json" --out .bench/manual-match.jsonl --replays .bench/manual-replays
+```
+
+手绘图模式默认晶核序列种子为 1。加 `--seeds 1 2 3` 可在同一张图上测试三种晶核序列，每个种子打两局。每局结果保存地图编号和原文件 SHA-256；续跑时使用同一份地图文件。回放可用材料包根目录的 `index.html` 打开。随机地图仍通过 `--seeds` 生成。
+
+## 三方直接交手
+
+2026-12-12 在三张新的随机决赛地图上互换座位，每对策略打满一场六局制。anneal 对 adaptive_exposure 为 4–2，对 neural 为 3–3，凭总分多 422 分胜出。neural 对 adaptive_exposure 为 4–2。本次 18 局全部打满，双方零响应错误。这组友谊赛单列于排名页。[逐局记录](results/head-to-head/20261212.jsonl) · [策略排名](RANKINGS.md)

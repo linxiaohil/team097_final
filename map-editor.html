@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>决赛地图编辑器</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --base: #171b1d;
+    --panel: #202527;
+    --control: #2a3032;
+    --line: #3b4547;
+    --ink: #f1f4ef;
+    --muted: #adbab8;
+    --accent: #dded8c;
+    --danger: #ffab9d;
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    font-size: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--base); color: var(--ink); }
+  button, input { font: inherit; }
+  button {
+    color: var(--ink); background: var(--control); border: 1px solid var(--line);
+    border-radius: 5px; min-height: 34px; padding: 5px 10px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: #394344; }
+  button:focus-visible, input:focus-visible, canvas:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  button:disabled { cursor: default; opacity: .45; }
+  .top {
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; gap: 10px 20px;
+    align-items: center; flex-wrap: wrap; padding: 12px 20px;
+  }
+  h1, h2 { margin: 0; font-weight: 650; }
+  h1 { font-size: 19px; }
+  h2 { font-size: 13px; color: var(--muted); }
+  .actions, .board-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .actions button:first-child, .actions button:nth-child(2) { min-width: 34px; padding: 0; font-size: 18px; }
+  .primary { color: #1d2410; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+  .primary:hover:not(:disabled) { background: #ecf7b1; }
+  .layout {
+    display: grid; grid-template-columns: 205px minmax(0, 1fr) 238px;
+    align-items: start; gap: clamp(14px, 2vw, 28px);
+    max-width: 1360px; margin: auto; padding: 20px;
+  }
+  .panel { display: grid; gap: 15px; min-width: 0; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+  .group { display: grid; gap: 7px; }
+  .group + .group { padding-top: 12px; border-top: 1px solid var(--line); }
+  .brushes { display: grid; gap: 4px; }
+  .brush {
+    display: flex; align-items: center; gap: 8px; min-height: 33px;
+    text-align: left; padding: 4px 8px; background: transparent; border-color: transparent;
+  }
+  .brush[aria-pressed="true"] { border-color: #899754; background: #383f2a; }
+  .swatch {
+    width: 15px; height: 15px; flex: none; display: inline-grid;
+    place-items: center; background: var(--swatch); border: 1px solid #ffffff5e;
+    border-radius: 2px; color: #171b1d; font: bold 10px system-ui;
+  }
+  .marker .swatch { border-radius: 50%; }
+  .paired { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
+  .paired .marker { padding-inline: 6px; }
+  .tool-name { font-size: 13px; }
+  .options label, .metadata label { display: flex; gap: 7px; align-items: center; color: var(--muted); font-size: 13px; }
+  .options label { min-height: 27px; }
+  input[type="checkbox"] { margin: 0; accent-color: var(--accent); }
+  .metadata label { display: grid; }
+  .metadata input {
+    min-width: 0; width: 100%; min-height: 32px; padding: 4px 7px;
+    border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: #171c1e;
+  }
+  .workspace { display: grid; gap: 9px; width: min(100%, max(435px, calc(100svh - 144px)), 820px); justify-self: center; min-width: 0; }
+  .board-meta { justify-content: space-between; color: var(--muted); font-size: 12px; min-height: 24px; }
+  .board-meta output { font-variant-numeric: tabular-nums; }
+  .board-shell { border: 1px solid #5b6a67; padding: 8px; background: #1f2727; border-radius: 4px; }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; touch-action: none; cursor: crosshair; }
+  .board-footer { min-height: 22px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .status { display: flex; align-items: center; gap: 8px; font-weight: 650; min-height: 22px; }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+  .passed { color: var(--accent); }
+  .failed { color: var(--danger); }
+  .error-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; max-height: 235px; overflow: auto; }
+  .error-list:empty { display: none; }
+  .error-list button, .error-list span { font-size: 12px; display: block; width: 100%; padding: 6px 7px; text-align: left; overflow-wrap: anywhere; }
+  .error-list button[aria-pressed="true"] { border-color: var(--danger); }
+  .stats { margin: 0; font-size: 12px; display: grid; gap: 7px 6px; grid-template-columns: 1fr auto; }
+  .stats dt { color: var(--muted); }
+  .stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  @media (max-width: 940px) {
+    .layout { grid-template-columns: 184px minmax(0, 1fr); }
+    .inspect { grid-column: 2; }
+    .workspace { width: 100%; }
+  }
+  @media (max-width: 640px) {
+    .top, .layout { padding: 10px; }
+    .layout { display: flex; flex-direction: column; gap: 10px; }
+    .tools, .workspace, .inspect { width: 100%; }
+    .tools { display: flex; flex-wrap: wrap; align-items: start; gap: 12px; }
+    .tools .group + .group { border-top: 0; padding-top: 0; }
+    .tools .group:last-child { width: 100%; }
+    .options { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+    .options h2 { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>决赛地图编辑器</h1>
+  <div class="actions">
+    <button id="undo" title="撤销（Ctrl+Z）" aria-label="撤销">↶</button>
+    <button id="redo" title="重做（Ctrl+Shift+Z）" aria-label="重做">↷</button>
+    <button id="blank">新建空白地图</button>
+    <button id="example">示例地图</button>
+    <button id="open">导入 JSON</button>
+    <button id="save" class="primary">保存 JSON</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main class="layout">
+  <aside class="panel tools" aria-label="绘制工具">
+    <section class="group">
+      <h2>地形</h2>
+      <div class="brushes">
+        <button class="brush" data-tool="defect" aria-pressed="true"><span class="swatch" style="--swatch:#13191a"></span><span class="tool-name">缺陷格</span></button>
+        <button class="brush" data-tool="key" aria-pressed="false"><span class="swatch" style="--swatch:#f0be64"></span><span class="tool-name">关键图形</span></button>
+        <button class="brush" data-tool="empty" aria-pressed="false"><span class="swatch" style="--swatch:#364846"></span><span class="tool-name">擦除地形</span></button>
+      </div>
+    </section>
+    <section class="group">
+      <h2>加速区</h2>
+      <div class="brushes" id="boost-tools"></div>
+      <button class="brush" data-tool="eraseBoost" aria-pressed="false"><span class="swatch" style="--swatch:#364846">−</span><span class="tool-name">擦除覆盖</span></button>
+    </section>
+    <section class="group">
+      <h2>3×3 出生区</h2>
+      <div class="brushes">
+        <button class="brush" data-tool="spawn0" aria-pressed="false"><span class="swatch" style="--swatch:#e98784">0</span><span class="tool-name">0 号出生点</span></button>
+        <button class="brush" data-tool="spawn1" aria-pressed="false"><span class="swatch" style="--swatch:#a7b5ff">1</span><span class="tool-name">1 号出生点</span></button>
+      </div>
+    </section>
+    <section class="group options">
+      <h2>绘制选项</h2>
+      <label title="地形和出生点成对旋转。加速区 A 与 B 配对，C 区自身对称。"><input id="mirror" type="checkbox" checked>180° 对称绘制</label>
+      <label><input id="eligible" type="checkbox">显示合格标记格</label>
+    </section>
+  </aside>
+  <section class="workspace" aria-label="地图画板">
+    <div class="board-meta"><span>基板 41 × 41</span><output id="position">x —　y —</output></div>
+    <div class="board-shell">
+      <canvas id="board" width="656" height="656" tabindex="0" aria-label="地图画板" title="拖动绘制。方向键移动光标，空格绘制。"></canvas>
+    </div>
+    <output id="notice" class="board-footer" role="status"></output>
+  </section>
+  <aside class="panel inspect" aria-label="地图信息">
+    <section class="group metadata">
+      <h2>地图信息</h2>
+      <label>地图编号<input id="map-id" type="text" spellcheck="false"></label>
+      <label>地图名称<input id="map-name" type="text"></label>
+      <label>英文名称<input id="map-en" type="text"></label>
+    </section>
+    <section class="group">
+      <h2>规则校验</h2>
+      <div id="status" class="status"></div>
+      <ul id="errors" class="error-list"></ul>
+    </section>
+    <section class="group">
+      <h2>地图统计</h2>
+      <dl id="stats" class="stats"></dl>
+    </section>
+  </aside>
+</main>
+<script>
+"use strict";
+
+const N = 41;
+const END = N - 1;
+const TILE = 16;
+const STORE = "team097.finals-map-editor.v1";
+const ZONES = ["#78dec0", "#f2a7d0", "#8ed2ff"];
+const SIDES = ["#e98784", "#a7b5ff"];
+const $ = id => document.getElementById(id);
+const canvas = $("board");
+const ctx = canvas.getContext("2d");
+const coord = point => `(${point[0]}, ${point[1]})`;
+const index = ([x, y]) => y * N + x;
+const pointOf = cell => [cell % N, Math.floor(cell / N)];
+const rot = ([x, y]) => [END - x, END - y];
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+const isPoint = value => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
+const inside = ([x, y]) => x >= 0 && x < N && y >= 0 && y < N;
+const spawnInside = ([x, y]) => x > 0 && x < END && y > 0 && y < END;
+const near = ([x, y], [cx, cy], radius) => Math.abs(x - cx) <= radius && Math.abs(y - cy) <= radius;
+
+function example() {
+  const terrain = Array.from({length: N}, () => Array(N).fill("."));
+  function paintPair(x, y, char) {
+    terrain[y][x] = char;
+    terrain[END - y][END - x] = char;
+  }
+  for (let x = 5; x <= 12; x++) paintPair(x, 11, "#");
+  for (let y = 12; y <= 15; y++) paintPair(12, y, "#");
+  for (let y = 20; y <= 27; y++) paintPair(5, y, "#");
+  for (let x = 14; x <= 17; x++) paintPair(x, 28, "#");
+  for (let x = 8; x <= 10; x++) for (let y = 18; y <= 20; y++) paintPair(x, y, "*");
+  for (let offset = -1; offset <= 1; offset++) {
+    paintPair(19, 25 + offset, "*");
+    paintPair(19 + offset, 25, "*");
+  }
+  return {
+    id: "F-custom-01", stage: "finals", size: N, name: "手绘示例",
+    terrain: terrain.map(row => row.join("")),
+    calib: [[7, 33], [33, 7]],
+    boost_zones: [[15, 15], [25, 25], [20, 20]].map(([x, y]) => ({
+      marker: [x, y], cells: [[x, y - 1], [x - 1, y], [x, y], [x + 1, y], [x, y + 1]]
+    }))
+  };
+}
+
+// Structural checks are separate so invalid but editable drafts can be imported.
+function decode(payload) {
+  if (!payload || payload.stage !== "finals" || payload.size !== N) throw Error("请选择 41×41 的决赛地图。");
+  if (!Array.isArray(payload.terrain) || payload.terrain.length !== N ||
+      !payload.terrain.every(row => typeof row === "string" && /^[.#*]{41}$/.test(row))) {
+    throw Error("terrain 应为 41 行，每行 41 个 .、# 或 *。");
+  }
+  if (!Array.isArray(payload.calib) || payload.calib.length !== 2 ||
+      !payload.calib.every(point => isPoint(point) && spawnInside(point))) {
+    throw Error("calib 应包含两个完整 3×3 出生区的中心坐标。");
+  }
+  if (!Array.isArray(payload.boost_zones) || payload.boost_zones.length !== 3 ||
+      !payload.boost_zones.every(zone => zone && isPoint(zone.marker) && inside(zone.marker) &&
+        Array.isArray(zone.cells) && zone.cells.every(point => isPoint(point) && inside(point)))) {
+    throw Error("boost_zones 应包含三个加速区，各区须提供有效的 marker 和 cells 坐标。");
+  }
+  return {
+    id: typeof payload.id === "string" ? payload.id : "",
+    name: typeof payload.name === "string" ? payload.name : "",
+    en: typeof payload.en === "string" ? payload.en : "",
+    terrain: payload.terrain.join("").split(""),
+    spawns: payload.calib,
+    zones: payload.boost_zones.map(zone => ({marker: zone.marker, cells: new Set(zone.cells.map(index))}))
+  };
+}
+
+function payload() {
+  const result = {
+    id: map.id.trim(), stage: "finals", size: N,
+    terrain: Array.from({length: N}, (_, y) => map.terrain.slice(y * N, (y + 1) * N).join("")),
+    calib: map.spawns,
+    boost_zones: map.zones.map(({marker, cells}) => ({
+      marker, cells: [...cells].sort((a, b) => a - b).map(pointOf)
+    }))
+  };
+  if (map.name.trim()) result.name = map.name.trim();
+  if (map.en.trim()) result.en = map.en.trim();
+  return result;
+}
+
+function distances(src) {
+  const result = new Int16Array(N * N).fill(-1);
+  const queue = [index(src)];
+  result[queue[0]] = 0;
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    const cell = queue[cursor];
+    const x = cell % N;
+    const y = Math.floor(cell / N);
+    for (const next of [x > 0 ? cell - 1 : -1, x < END ? cell + 1 : -1,
+      y > 0 ? cell - N : -1, y < END ? cell + N : -1]) {
+      if (next >= 0 && result[next] === -1 && map.terrain[next] !== "#") {
+        result[next] = result[cell] + 1;
+        queue.push(next);
+      }
+    }
+  }
+  return result;
+}
+
+function validate() {
+  const errors = [];
+  const [first, second] = map.spawns;
+  const issue = (text, cells) => errors.push({text, cells});
+  const totalDefects = map.terrain.filter(tile => tile === "#").length;
+  const d0 = distances(first);
+  const d1 = distances(second);
+  const reachable = d0.reduce((count, distance) => count + (distance >= 0), 0);
+  const union = new Set(map.zones.flatMap(zone => [...zone.cells]));
+  const equal = [];
+  const mirroredTerrain = map.terrain.findIndex((tile, i) => tile !== map.terrain[N * N - 1 - i]);
+  const mirroredBoost = [...union].find(cell => !union.has(N * N - 1 - cell));
+  if (!map.id.trim()) issue("请输入地图编号。");
+  if (mirroredTerrain !== -1) {
+    issue(`地形旋转不对称 ${coord(pointOf(mirroredTerrain))}`, [mirroredTerrain, N * N - 1 - mirroredTerrain]);
+  }
+  if (mirroredBoost !== undefined) {
+    issue(`加速区覆盖并集旋转不对称 ${coord(pointOf(mirroredBoost))}`, [mirroredBoost, N * N - 1 - mirroredBoost]);
+  }
+  if (!same(rot(first), second)) issue("两个出生点须互为 180° 旋转。", [index(first), index(second)]);
+  if (near(first, second, 2)) issue("两个 3×3 出生区重叠。", [index(first), index(second)]);
+  if (reachable !== N * N - totalDefects) {
+    const unreachable = map.terrain.findIndex((tile, i) => tile !== "#" && d0[i] < 0);
+    issue(`通行格不连通（${reachable} / ${N * N - totalDefects}）。`, unreachable < 0 ? [index(first)] : [unreachable]);
+  }
+  map.spawns.forEach(([cx, cy], side) => {
+    const defects = [];
+    const keys = [];
+    for (let y = Math.max(0, cy - 4); y <= Math.min(END, cy + 4); y++) {
+      for (let x = Math.max(0, cx - 4); x <= Math.min(END, cx + 4); x++) {
+        const cell = index([x, y]);
+        if (map.terrain[cell] === "#") defects.push(cell);
+        else if (map.terrain[cell] === "*" && near([x, y], [cx, cy], 1)) keys.push(cell);
+      }
+    }
+    if (defects.length) issue(`${side} 号出生点周围 9×9 有缺陷（${defects.length} 格）。`, defects);
+    if (keys.length) issue(`${side} 号出生区须由 3×3 空白格组成。`, keys);
+  });
+  for (let cell = 0; cell < d0.length; cell++) {
+    if (d0[cell] >= 0 && d0[cell] === d1[cell] && map.terrain[cell] !== "#") equal.push(cell);
+  }
+  const nearest = equal.reduce((best, cell) => Math.min(best, d0[cell]), Infinity);
+  const eligible = new Set(equal.filter(cell => d0[cell] <= nearest + 2 &&
+    !map.spawns.some(spawn => near(pointOf(cell), spawn, 4))));
+  const markers = new Set();
+  map.zones.forEach(({marker, cells}, zone) => {
+    const tag = "ABC"[zone];
+    const origin = index(marker);
+    const blocked = [...cells].filter(cell => map.terrain[cell] === "#");
+    if (blocked.length) issue(`加速区 ${tag} 覆盖缺陷（${blocked.length} 格）。`, blocked);
+    if (!cells.has(origin)) issue(`标记点 ${tag} 须位于对应加速区内。`, [origin]);
+    if (markers.has(origin)) issue(`标记点 ${tag} 与其他标记点重合。`, [origin]);
+    if (map.spawns.some(spawn => near(marker, spawn, 4))) issue(`标记点 ${tag} 在出生点周围 9×9 内。`, [origin]);
+    if (d0[origin] < 0 || d0[origin] !== d1[origin]) issue(`标记点 ${tag} 到两个出生点的路程不等或不可达。`, [origin]);
+    else if (d0[origin] > nearest + 2) issue(`标记点 ${tag} 超过最近等距格的路程 2 步以上。`, [origin]);
+    markers.add(origin);
+  });
+  return {errors, eligible, d0, d1, totalDefects, boostCount: union.size};
+}
+
+let map = decode(example());
+try {
+  const saved = localStorage.getItem(STORE);
+  if (saved) map = decode(JSON.parse(saved));
+} catch {}
+let report;
+let tool = "defect";
+let previous = [];
+let next = [];
+let stroke = null;
+let pointer = null;
+let keyboard = [20, 20];
+let highlighted = [];
+let focusedError = null;
+
+function rect(cell, color, inset = 0) {
+  const [x, y] = pointOf(cell);
+  ctx.fillStyle = color;
+  ctx.fillRect(x * TILE + inset, y * TILE + inset, TILE - inset * 2, TILE - inset * 2);
+}
+
+function label(point, text, background, foreground) {
+  const [x, y] = point.map(v => v * TILE + TILE / 2);
+  ctx.fillStyle = background;
+  ctx.beginPath();
+  ctx.arc(x, y, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = foreground;
+  ctx.font = "bold 9px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x, y + .3);
+}
+
+function strokeCell(point, color) {
+  const [x, y] = point;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
+}
+
+function render() {
+  ctx.fillStyle = "#344443";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  map.terrain.forEach((tile, cell) => {
+    if (tile === "#") rect(cell, "#141b1c");
+    if (tile === "*") rect(cell, "#917346");
+  });
+  map.zones.forEach(({cells}, zone) => cells.forEach(cell => rect(cell, ZONES[zone] + "67", 1)));
+  map.terrain.forEach((tile, cell) => {
+    if (tile === "*") rect(cell, "#f0be64", 6);
+  });
+  map.spawns.forEach(([cx, cy], side) => {
+    const shade = SIDES[side];
+    ctx.fillStyle = shade + "65";
+    ctx.fillRect((cx - 1) * TILE, (cy - 1) * TILE, TILE * 3, TILE * 3);
+    ctx.strokeStyle = shade;
+    ctx.lineWidth = 2;
+    ctx.strokeRect((cx - 1) * TILE + 1, (cy - 1) * TILE + 1, TILE * 3 - 2, TILE * 3 - 2);
+  });
+  for (let i = 1; i < N; i++) {
+    const offset = i * TILE + .5;
+    ctx.beginPath();
+    ctx.moveTo(0, offset);
+    ctx.lineTo(N * TILE, offset);
+    ctx.moveTo(offset, 0);
+    ctx.lineTo(offset, N * TILE);
+    ctx.strokeStyle = i % 5 ? "#121b1d4c" : "#121b1dad";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  if ($("eligible").checked) {
+    report.eligible.forEach(cell => rect(cell, "#dded8c", 6));
+  }
+  map.spawns.forEach((center, side) => label(center, side, SIDES[side], "#1d2428"));
+  map.zones.forEach(({marker}, zone) => label(marker, "ABC"[zone], ZONES[zone], "#1d2428"));
+  highlighted.forEach(cell => strokeCell(pointOf(cell), "#ffab9d"));
+  if (pointer) {
+    strokeCell(pointer, "#f1f4ef");
+    if ($("mirror").checked && tool !== "marker2" && !same(pointer, rot(pointer))) {
+      strokeCell(rot(pointer), "#d5e494");
+    }
+    const cell = index(pointer);
+    const route = distance => distance < 0 ? "—" : distance;
+    $("position").textContent = `x ${pointer[0]}　y ${pointer[1]}　路程 ${route(report.d0[cell])} / ${route(report.d1[cell])}`;
+  } else {
+    $("position").textContent = "x —　y —";
+  }
+}
+
+function refresh() {
+  report = validate();
+  const {errors, totalDefects, boostCount} = report;
+  $("status").className = "status " + (errors.length ? "failed" : "passed");
+  $("status").textContent = errors.length ? `${errors.length} 项待修正` : "校验通过";
+  $("errors").replaceChildren(...errors.map(({text, cells}) => {
+    const li = document.createElement("li");
+    const message = document.createElement(cells ? "button" : "span");
+    message.textContent = text;
+    if (cells) {
+      message.setAttribute("aria-pressed", "false");
+      message.onclick = () => {
+        const selected = focusedError === message;
+        if (focusedError) focusedError.setAttribute("aria-pressed", "false");
+        focusedError = selected ? null : message;
+        highlighted = selected ? [] : cells;
+        message.setAttribute("aria-pressed", String(!selected));
+        render();
+      };
+    }
+    li.append(message);
+    return li;
+  }));
+  $("stats").replaceChildren(...[
+    ["缺陷格", totalDefects], ["关键图形格", map.terrain.filter(tile => tile === "*").length],
+    ["加速覆盖（去重）", boostCount],
+    ...map.zones.map(({marker, cells}, zone) => [`标记 ${"ABC"[zone]} · ${cells.size} 格`, coord(marker)]),
+    ...map.spawns.map((point, side) => [`${side} 号出生点`, coord(point)])
+  ].flatMap(([name, value]) => {
+    const term = document.createElement("dt");
+    const number = document.createElement("dd");
+    term.textContent = name;
+    number.textContent = value;
+    return [term, number];
+  }));
+  $("undo").disabled = !previous.length;
+  $("redo").disabled = !next.length;
+  $("save").disabled = errors.length > 0;
+  $("save").title = errors.length ? "修正规则校验错误后即可保存" : "下载裁判 JSON";
+  render();
+}
+
+function persist() {
+  try { localStorage.setItem(STORE, JSON.stringify(payload())); }
+  catch { $("notice").textContent = "浏览器未能保存本地草稿。"; }
+}
+
+function commit(before) {
+  if (before !== JSON.stringify(payload())) {
+    previous.push(before);
+    if (previous.length > 100) previous.shift();
+    next = [];
+    persist();
+  }
+  refresh();
+}
+
+function clearSelection() {
+  highlighted = [];
+  if (focusedError) focusedError.setAttribute("aria-pressed", "false");
+  focusedError = null;
+}
+
+const fields = [["map-id", "id"], ["map-name", "name"], ["map-en", "en"]];
+function replaceMap(replacement) {
+  map = replacement;
+  clearSelection();
+  fields.forEach(([element, key]) => { $(element).value = map[key]; });
+}
+
+function restore(source, destination) {
+  if (!source.length) return;
+  destination.push(JSON.stringify(payload()));
+  replaceMap(decode(JSON.parse(source.pop())));
+  persist();
+  refresh();
+}
+
+function apply(point) {
+  const mirror = $("mirror").checked;
+  const partner = rot(point);
+  const cell = index(point);
+  const opposite = index(partner);
+  switch (tool) {
+    case "defect":
+    case "key":
+    case "empty": {
+      const char = {defect: "#", key: "*", empty: "."}[tool];
+      map.terrain[cell] = char;
+      if (mirror) map.terrain[opposite] = char;
+      break;
+    }
+    case "eraseBoost":
+      map.zones.forEach(({cells}) => {
+        cells.delete(cell);
+        if (mirror) cells.delete(opposite);
+      });
+      break;
+    case "spawn0":
+    case "spawn1": {
+      if (!spawnInside(point)) return;
+      const side = Number(tool.at(-1));
+      map.spawns[side] = point;
+      if (mirror) map.spawns[1 - side] = partner;
+      break;
+    }
+    default: {
+      const zone = Number(tool.at(-1));
+      const other = zone === 2 ? zone : 1 - zone;
+      if (tool.startsWith("marker")) {
+        map.zones[zone].marker = point;
+        if (mirror && zone < 2) map.zones[other].marker = partner;
+      }
+      map.zones[zone].cells.add(cell);
+      if (mirror) map.zones[other].cells.add(opposite);
+    }
+  }
+}
+
+function pointAt(event) {
+  const bounds = canvas.getBoundingClientRect();
+  return [Math.floor((event.clientX - bounds.left) * N / bounds.width),
+    Math.floor((event.clientY - bounds.top) * N / bounds.height)];
+}
+
+function drawLine(start, end) {
+  const [x, y] = start;
+  const dx = end[0] - x;
+  const dy = end[1] - y;
+  const length = Math.max(Math.abs(dx), Math.abs(dy), 1);
+  for (let i = 1; i <= length; i++) {
+    apply([Math.round(x + dx * i / length), Math.round(y + dy * i / length)]);
+  }
+}
+
+function finishStroke() {
+  if (!stroke) return;
+  const {before} = stroke;
+  stroke = null;
+  commit(before);
+}
+
+canvas.addEventListener("pointerdown", event => {
+  if (event.button !== 0 || stroke) return;
+  const point = pointAt(event);
+  if (!inside(point)) return;
+  canvas.focus({preventScroll: true});
+  canvas.setPointerCapture(event.pointerId);
+  clearSelection();
+  pointer = point;
+  keyboard = point;
+  stroke = {id: event.pointerId, before: JSON.stringify(payload()), last: point,
+    drag: !tool.startsWith("marker") && !tool.startsWith("spawn")};
+  apply(point);
+  refresh();
+});
+canvas.addEventListener("pointermove", event => {
+  const point = pointAt(event);
+  pointer = inside(point) ? point : null;
+  if (stroke?.id === event.pointerId && stroke.drag && pointer && !same(pointer, stroke.last)) {
+    drawLine(stroke.last, pointer);
+    stroke.last = pointer;
+    refresh();
+  } else {
+    render();
+  }
+});
+canvas.addEventListener("pointerleave", () => {
+  pointer = null;
+  render();
+});
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  canvas.addEventListener(type, event => {
+    if (event.pointerId === stroke?.id) finishStroke();
+  });
+}
+
+canvas.addEventListener("keydown", event => {
+  const steps = {ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
+  if (Object.hasOwn(steps, event.key)) {
+    event.preventDefault();
+    const [dx, dy] = steps[event.key];
+    keyboard = keyboard.map((value, i) => Math.max(0, Math.min(END, value + [dx, dy][i])));
+    pointer = keyboard;
+    render();
+  } else if (event.key === " ") {
+    event.preventDefault();
+    const before = JSON.stringify(payload());
+    clearSelection();
+    pointer = keyboard;
+    apply(keyboard);
+    commit(before);
+  }
+});
+
+ZONES.forEach((color, zone) => {
+  const tag = "ABC"[zone];
+  const pair = document.createElement("div");
+  pair.className = "paired";
+  pair.innerHTML = `<button class="brush" data-tool="boost${zone}" aria-pressed="false"><span class="swatch" style="--swatch:${color}"></span><span class="tool-name">${tag} 区覆盖</span></button>
+    <button class="brush marker" data-tool="marker${zone}" aria-pressed="false" aria-label="放置 ${tag} 标记点" title="放置 ${tag} 标记点"><span class="swatch" style="--swatch:${color}">${tag}</span></button>`;
+  $("boost-tools").append(pair);
+});
+const brushes = [...document.querySelectorAll("[data-tool]")];
+brushes.forEach(button => {
+  button.onclick = () => {
+    tool = button.dataset.tool;
+    brushes.forEach(brush => brush.setAttribute("aria-pressed", String(brush === button)));
+    render();
+  };
+});
+$("mirror").onchange = render;
+$("eligible").onchange = render;
+$("undo").onclick = () => restore(previous, next);
+$("redo").onclick = () => restore(next, previous);
+window.addEventListener("keydown", event => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey ||
+      event.target instanceof HTMLInputElement) return;
+  const key = event.key.toLowerCase();
+  if (key === "z" || key === "y") {
+    event.preventDefault();
+    if (key === "y" || event.shiftKey) restore(next, previous);
+    else restore(previous, next);
+  }
+});
+
+fields.forEach(([element, key]) => {
+  const input = $(element);
+  let before;
+  input.addEventListener("focus", () => { before = JSON.stringify(payload()); });
+  input.addEventListener("input", () => {
+    map[key] = input.value;
+    persist();
+    if (key === "id") {
+      clearSelection();
+      refresh();
+    }
+  });
+  input.addEventListener("blur", () => {
+    if (before !== undefined) commit(before);
+  });
+});
+
+$("blank").onclick = () => {
+  const before = JSON.stringify(payload());
+  const blank = example();
+  blank.id = "F-manual";
+  blank.name = "手绘地图";
+  delete blank.en;
+  blank.terrain = Array(N).fill(".".repeat(N));
+  blank.boost_zones.forEach(zone => { zone.cells = [zone.marker]; });
+  replaceMap(decode(blank));
+  commit(before);
+  $("notice").textContent = "空白地图已就绪。";
+};
+$("example").onclick = () => {
+  const before = JSON.stringify(payload());
+  replaceMap(decode(example()));
+  commit(before);
+  $("notice").textContent = "已载入示例地图。";
+};
+$("open").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const input = $("file");
+  const file = input.files[0];
+  input.value = "";
+  if (!file) return;
+  try {
+    const imported = decode(JSON.parse(await file.text()));
+    const before = JSON.stringify(payload());
+    replaceMap(imported);
+    commit(before);
+    $("notice").textContent = `已导入 ${file.name}。`;
+  } catch (error) {
+    $("notice").textContent = `导入失败：${error.message}`;
+  }
+};
+$("save").onclick = () => {
+  if (report.errors.length) return;
+  const filename = map.id.trim().replace(/[<>:"/\\|?*\x00-\x1F]/g, "_").replace(/[. ]+$/, "") || "finals-map";
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload(), null, 2) + "\n"], {type: "application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  $("notice").textContent = `已发起下载 ${link.download}。`;
+};
+replaceMap(map);
+refresh();
+</script>
+</body>
+</html>
