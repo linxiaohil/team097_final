@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
@@ -41,6 +42,12 @@
 #endif
 #ifndef P_TOPK
 #define P_TOPK 1000
+#endif
+#ifndef P_ANNEAL_ITERS
+#define P_ANNEAL_ITERS 0
+#endif
+#ifndef P_ANNEAL_MS
+#define P_ANNEAL_MS 90.0
 #endif
 namespace strat_detail {
 inline constexpr int DX[4] = {0, 0, -1, 1};
@@ -88,7 +95,7 @@ inline int ctz64(std::uint64_t v) {
 enum class Profile { C12, V3, B2, V2, Core, Tempo, Adaptive };
 
 template<Profile profile, bool expanded = false, bool exposure = profile == Profile::B2,
-         bool longerBudget = expanded>
+         bool longerBudget = expanded, bool rewards = false>
 class FinalsPlanner {
 public:
        explicit FinalsPlanner(const bot_sdk::InitState& init) {
@@ -221,6 +228,9 @@ private:
        // ================= derived per turn =================
        std::array<int, MAXC> de_{};        // opponent rounds to reach each cell
        std::array<int, MAXC> deTick_{};
+#ifdef P_NEURAL
+       std::array<double, MAXC> enemyReachLikelihood_{};
+#endif
        std::array<bool, 4> firstMoveSafe_{};
        struct Move { int first = -1, last = -1; };
        struct RouteNode { int cell, heading, turns, firstDir, deadline; };
@@ -310,6 +320,14 @@ private:
                const int remaining = maxTurns_ - turnNo_ + 1;
                loopCost_ = (myHold_ > 0 || remaining <= 35) ? 16.0 : P_C0;
                if (myHold_ > 0 && myHold_ <= 10) loopCost_ = 8.0;
+           }
+           if constexpr (rewards) {
+               // Faster banking when the core window is closing or the game is ending.
+               const int remaining = maxTurns_ - turnNo_ + 1;
+               if (myHold_ > 0 || remaining <= 35) {
+                   const int bankWindow = std::min(remaining, myHold_ > 0 ? myHold_ : remaining);
+                   loopCost_ = std::clamp(0.60 * bankWindow, 5.0, 18.0);
+               }
            }
            scoreLead_ = st.score[seat_] - st.score[opp_];
            int lostValue = 0;
@@ -414,6 +432,46 @@ private:
        }
        // A graph edge is one whole command. A beam can sweep an intermediate
        // cell even when its second step hits a wall. Only landings enter the queue.
+#ifdef P_NEURAL
+       std::array<double, 4> predictEnemyCommands(int start, int heading) const {
+           std::array<double, 4> logits{}, probability{};
+           std::array<bool, 4> valid{};
+           double maximum = -1e9;
+           const auto distance = [&](int k) {
+               return std::abs(k % W_ - meX_) + std::abs(k / W_ - meY_);
+           };
+           for (int d = 0; d < 4; ++d) {
+               if (d == (heading ^ 1)) continue;
+               const auto m = moveAt(start, d, enemyHold_);
+               if (m.last < 0 || trl_[m.first] == opp_ ||
+                   (own_[m.first] != opp_ && trl_[m.last] == opp_)) continue;
+               const bool closed = opTl_ > 0 && (own_[m.first] == opp_ || own_[m.last] == opp_);
+               int runway = 0, ahead = m.last;
+               for (int j = 0; j < 6; ++j) {
+                   ahead = moves_[ahead][d].first;
+                   if (ahead < 0 || (!closed && trl_[ahead] == opp_)) break;
+                   ++runway;
+               }
+               const double features[] = {
+                   double(d == heading), double(own_[m.first] == opp_), double(own_[m.last] == opp_),
+                   double(closed), double(trl_[m.first] == seat_ || trl_[m.last] == seat_),
+                   std::min(opTl_, 24) / 24.0, std::min(meTl_, 24) / 24.0,
+                   std::min(24, distance(m.last)) / 24.0, (distance(start) - distance(m.last)) / 2.0,
+                   double(terr_[m.last] == T_KEY), double(boost_[m.last]), runway / 6.0,
+               };
+               logits[d] = neural_model::score(features);
+               valid[d] = true;
+               maximum = std::max(maximum, logits[d]);
+           }
+           double sum = 0.0;
+           for (int d = 0; d < 4; ++d) {
+               if (valid[d]) sum += probability[d] = std::exp(logits[d] - maximum);
+           }
+           if (sum > 0.0)
+               for (double& p : probability) p /= sum;
+           return probability;
+       }
+#endif
        void buildEnemyReach() {
            const int start = opAlive_ ? idx(opX_, opY_) : idx(calibX_[opp_], calibY_[opp_]);
            const int heading = opAlive_ ? opDir_ : opp_;
@@ -422,6 +480,16 @@ private:
            std::fill(de_.begin(), de_.end(), INF);
            deTick_.fill(INF);
            de_[start] = delay;
+#ifdef P_NEURAL
+           enemyReachLikelihood_.fill(0.0);
+           const auto enemyCommands = opAlive_ ? predictEnemyCommands(start, heading) : std::array<double, 4>{};
+           const auto noteArrival = [&](int cell, int tick, int firstDir) {
+               const double p = enemyCommands[firstDir];
+               if (tick < deTick_[cell]) enemyReachLikelihood_[cell] = p;
+               else if (tick == deTick_[cell])
+                   enemyReachLikelihood_[cell] = std::max(p, enemyReachLikelihood_[cell]);
+           };
+#endif
            enemyHomeTick_ = own_[start] == opp_ ? 2 * delay : INF;
            int head = 0, tail = 1;
            routes_[0] = {start, heading, delay, -1, 0};
@@ -434,19 +502,26 @@ private:
                    const auto move = moveAt(node.cell, d, enemyHold_, node.turns);
                    if (move.first < 0 || (trl_[move.first] == opp_ && tick <= enemyHomeTick_)) continue;
                    de_[move.first] = std::min(de_[move.first], turn);
+#ifdef P_NEURAL
+                   const int firstDir = node.firstDir < 0 ? d : node.firstDir;
+                   noteArrival(move.first, tick, firstDir);
+#endif
                    deTick_[move.first] = std::min(deTick_[move.first], tick);
                    if (own_[move.first] == opp_) enemyHomeTick_ = std::min(enemyHomeTick_, tick);
                    if (move.last < 0) continue;
                    if (move.last != move.first) {
                        if (trl_[move.last] == opp_ && tick + 1 <= enemyHomeTick_) continue;
                        de_[move.last] = std::min(de_[move.last], turn);
+#ifdef P_NEURAL
+                       noteArrival(move.last, tick + 1, firstDir);
+#endif
                        deTick_[move.last] = std::min(deTick_[move.last], tick + 1);
                        if (own_[move.last] == opp_) enemyHomeTick_ = std::min(enemyHomeTick_, tick + 1);
                    }
                    int state = 4 * move.last + d;
                    if (seen[state]) continue;
                    seen[state] = true;
-                   routes_[tail++] = {move.last, d, turn, -1, 0};
+                   routes_[tail++] = {move.last, d, turn, node.firstDir < 0 ? d : node.firstDir, 0};
                }
            }
        }
@@ -510,6 +585,169 @@ private:
                }
            }
            return -1;
+       }
+       struct CutOutcome {
+           bool alive;
+           int victimTrail;
+           int stolenTurns;
+       };
+       CutOutcome simulateCutRound(int direction, int reply) const {
+           int cell[2] = {idx(meX_, meY_), idx(opX_, opY_)};
+           const Move orders[2] = {moveAt(cell[0], direction, myHold_), moveAt(cell[1], reply, enemyHold_)};
+           const int sides[2] = {seat_, opp_};
+           const bool fast[2] = {boost_[cell[0]] || myHold_ > 0, boost_[cell[1]] || enemyHold_ > 0};
+           bool alive[2] = {true, true}, cleared[2] = {};
+           int marked[2] = {-1, -1};
+           int contour[2] = {meTl_, opTl_};
+           int holder = enemyHold_ > 0 ? opp_ : (myHold_ > 0 ? seat_ : -1);
+           int holding = enemyHold_;
+           int victimTrail = 0;
+           for (int step = 0; step < 2; ++step) {
+               bool moving[2] = {};
+               int target[2] = {cell[0], cell[1]};
+               for (int s = 0; s < 2; ++s) {
+                   moving[s] = alive[s] && (step == 0 || fast[s]);
+                   if (!moving[s]) continue;
+                   target[s] = step == 0 ? orders[s].first : orders[s].last;
+                   if (target[s] < 0) moving[s] = alive[s] = false;
+               }
+               const bool same = (moving[0] || moving[1]) && alive[0] && alive[1] && target[0] == target[1];
+               const bool swap = moving[0] && moving[1] && target[0] == cell[1] && target[1] == cell[0];
+               if (same || swap) {
+                   for (int s = 0; s < 2; ++s)
+                       if (base_[target[s]] != sides[s]) moving[s] = alive[s] = false;
+               }
+               bool eliminated[2] = {};
+               for (int s = 0; s < 2; ++s) {
+                   if (!moving[s]) continue;
+                   cell[s] = target[s];
+                   const int trail = cell[s] == marked[0] ? seat_ :
+                       (cell[s] == marked[1] ? opp_ : trl_[cell[s]]);
+                   for (int t = 0; t < 2; ++t) {
+                       if (!alive[t] || trail != sides[t] || (cleared[t] && cell[s] != marked[t])) continue;
+                       eliminated[t] = true;
+                       if (s == 0 && t == 1) victimTrail = contour[1];
+                   }
+               }
+               for (int s = 0; s < 2; ++s) alive[s] = alive[s] && !eliminated[s];
+               if (!alive[0]) break;
+               for (int s = 0; s < 2; ++s) {
+                   if (!alive[s] || !moving[s]) continue;
+                   if (holder < 0 && availableCore(cell[s], 0)) {
+                       holder = sides[s];
+                       holding = params_.core_hold_turns + 1;
+                   }
+                   if (step == 1 || !alive[1]) continue;
+                   if (own_[cell[s]] != sides[s]) {
+                       marked[s] = cell[s];
+                       ++contour[s];
+                   } else if (contour[s] > 0) {
+                       cleared[s] = true;
+                       contour[s] = 0;
+                   }
+               }
+               // A closure that takes a head's tile can create a new contour at that head.
+               // Treat that second-step interaction as uncertain for tactical cuts.
+               if (step == 0 && alive[1] && cleared[1] && fast[0] && fast[1] &&
+                   marked[0] < 0 && base_[cell[0]] < 0 && orders[1].last == cell[0])
+                   return {false, 0, 0};
+           }
+           return {alive[0], victimTrail, victimTrail > 0 && holder == opp_ ? std::max(0, holding - 1) : 0};
+       }
+       int bounty(int contour) const {
+           const int multiplier = scoreLead_ < 0 ? params_.bounty_comeback_mult : 1;
+           return std::min(params_.bounty_base_cap, params_.bounty_per_cell * contour) * multiplier;
+       }
+       double coreValue(int hold, int remaining, int cell) const {
+           const int home = hd_[cell];
+           const int usable = std::min(hold, remaining) - std::max(3, (home + 1) / 2 + 2);
+           if (usable <= 0) return 0;
+           int safeExits = 0;
+           for (const Move& move : doubleMoves_[cell]) {
+               if (move.last >= 0 && trl_[move.first] != seat_ && trl_[move.last] != seat_ &&
+                   deTick_[move.last] > 4 && hd_[move.last] <= 6) ++safeExits;
+           }
+           return (0.80 + 0.18 * safeExits) * usable;
+       }
+       int rewardIntercept(int remaining, double& bestRate, int& arrival) {
+           if (!opAlive_) return -1;
+           int bestDir = -1;
+           const int start = idx(meX_, meY_);
+           const double defense = std::min(40.0, 0.75 * opTl_ + 1.5 * invadedTrailValue_);
+           for (int d = 0; d < 4; ++d) {
+               if (!firstMoveSafe_[d]) continue;
+               const auto move = moveAt(start, d, myHold_);
+               if (trl_[move.first] != opp_ && trl_[move.last] != opp_) {
+                   if (move.first == move.last || deTick_[move.last] != 1) continue;
+               }
+               double payoff = 0;
+               int replies = 0;
+               bool safe = true;
+               for (int reply = 0; reply < 4; ++reply) {
+                   if (reply == (opDir_ ^ 1)) continue;
+                   ++replies;
+                   const CutOutcome outcome = simulateCutRound(d, reply);
+                   if (!outcome.alive) { safe = false; break; }
+                   if (outcome.victimTrail > 0) {
+                       payoff += bounty(outcome.victimTrail) + defense +
+                           coreValue(outcome.stolenTurns, remaining - 1, move.last);
+                   }
+               }
+               const double rate = payoff / (replies * (remaining <= 8 ? 1.5 : 2.5));
+               if (safe && rate > bestRate) {
+                   bestRate = rate;
+                   bestDir = d;
+                   arrival = 1;
+               }
+           }
+           // Later cuts must intercept the known trail strictly before the first
+           // possible enemy closure, and account for the complete attacking command.
+           if (opTl_ == 0) return bestDir;
+           const int horizon = std::min({remaining, 4, enemyHomeTick_ / 2});
+           if (horizon < 2) return bestDir;
+           std::array<bool, MAXC * 4> seen{};
+           int head = 0, tail = 1;
+           routes_[0] = {start, meDir_, 0, -1, std::min(horizon, minDe_ - 1)};
+           seen[4 * start + meDir_] = true;
+           while (head < tail) {
+               const auto node = routes_[head++];
+               const int turn = node.turns + 1;
+               if (turn > node.deadline) continue;
+               for (int d = 0; d < 4; ++d) {
+                   if (d == (node.heading ^ 1) || (turn == 1 && !firstMoveSafe_[d])) continue;
+                   const auto move = moveAt(node.cell, d, myHold_, node.turns);
+                   if (move.last < 0 || trl_[move.first] == seat_ || trl_[move.last] == seat_) continue;
+                   const int first = turn == 1 ? d : node.firstDir;
+                   bool hit = false;
+                   int deadline = node.deadline;
+                   const int steps = move.first == move.last ? 1 : 2;
+                   for (int step = 0; step < steps; ++step) {
+                       const int cell = step ? move.last : move.first;
+                       const int tick = 2 * turn - 1 + step;
+                       if (deTick_[cell] <= tick) { deadline = 0; break; }
+                       if (trl_[cell] == opp_ && tick < enemyHomeTick_) hit = true;
+                       if (own_[cell] != seat_) deadline = std::min(deadline, de_[cell] - 1);
+                   }
+                   if (turn > deadline) continue;
+                   if (hit) {
+                       if (turn == 1) continue;
+                       const double rate = (bounty(opTl_) + defense +
+                           coreValue(enemyHold_ - turn, remaining - turn, move.last)) /
+                           (2.0 * turn + 1.5);
+                       if (rate > bestRate) {
+                           bestRate = rate;
+                           bestDir = first;
+                           arrival = turn;
+                       }
+                       continue;
+                   }
+                   const int key = 4 * move.last + d;
+                   if (turn >= deadline || seen[key]) continue;
+                   seen[key] = true;
+                   routes_[tail++] = {move.last, d, turn, first, deadline};
+               }
+           }
+           return bestDir;
        }
        bool simulate(const Leg* legs, int nl, Sim& s, int start = -1, int heading = -1, int approach = 0) {
            ++visitStamp_;
@@ -686,6 +924,9 @@ private:
            const double aggression = (2.5 + cutAttempts_) / (4.0 + cutOpportunities_);
            const int allowance = aggression > 0.72 ? 4 : 8;
            int worstWindow = 0, dangerCells = 0;
+#ifdef P_NEURAL
+           double likelihood = 0.0;
+#endif
            for (int i = 0; i < s.nt; ++i) {
                const int arrival = deTick_[s.tcells[i]];
                const int firstCut = 2 * approach + s.drawnTick[i] + 1;
@@ -693,12 +934,28 @@ private:
                if (window <= 0) continue;
                if (arrival <= 4 || window > allowance || ++dangerCells > 10) return false;
                worstWindow = std::max(worstWindow, window);
+#ifdef P_NEURAL
+               likelihood = std::max(likelihood, enemyReachLikelihood_[s.tcells[i]]);
+#endif
            }
-           const double penalty = (0.028 * worstWindow + 0.015 * dangerCells) * (0.6 + aggression);
+           double penalty = (0.028 * worstWindow + 0.015 * dangerCells) * (0.6 + aggression);
+#ifdef P_NEURAL
+           if (dangerCells && opAlive_ && likelihood > 0.0) {
+               penalty *= 0.72 + 0.64 * likelihood;
+           }
+#endif
+           if constexpr (rewards) {
+               if (dangerCells > 0) {
+                   const int multiplier = scoreLead_ > 0 ? params_.bounty_comeback_mult : 1;
+                   const int exposureBounty = std::min(params_.bounty_base_cap,
+                       params_.bounty_per_cell * (meTl_ + s.nt)) * multiplier;
+                   penalty *= 1.0 + std::min(0.45, exposureBounty / 240.0 + (myHold_ > 1 ? 0.15 : 0.0));
+               }
+           }
            s.riskFactor = 1.0 - penalty;
            return true;
        }
-       int approachCore(int remaining, double bestRate) {
+       int approachCore(int remaining, double& bestRate) {
            const int horizon = std::min({remaining - 4, 14, minDe_ - 1});
            if (coreCell_ < 0 || spawnDelay_ > horizon || horizon < 1) return -1;
            const int start = idx(meX_, meY_);
@@ -706,6 +963,7 @@ private:
            seen[4 * start + meDir_] = true;
            routes_[0] = {start, meDir_, 0, -1, horizon + 8};
            int head = 0, tail = 1;
+           int best = -1;
            while (head < tail) {
                const auto node = routes_[head++];
                const int arrival = node.turns + 1;
@@ -725,11 +983,20 @@ private:
                    const bool atSpawn = m.last == coreCell_ && arrival == spawnDelay_;
                    const bool crosses = (m.first == coreCell_ || m.last == coreCell_) && node.turns >= spawnDelay_;
                    if (atSpawn || crosses) {
-                       const int raceStart = std::max(spawnDelay_, de_[coreCell_]);
-                       if (arrival > raceStart + 2) continue;
                        const int usable = std::min(params_.core_hold_turns, remaining - arrival);
-                       const double rate = (2.0 * usable + 22.0) / (arrival + 2.0 * home + 5.0);
-                       if (rate > bestRate) return first;
+                       if constexpr (rewards) {
+                           const int pickupTick = atSpawn ? 2 * arrival + 1 :
+                               2 * arrival - (m.first == coreCell_ ? 1 : 0);
+                           if (opAlive_ && deTick_[coreCell_] <= pickupTick) continue;
+                           const double value = coreValue(usable, remaining - arrival, m.last);
+                           const double rate = value / (arrival + home + 4.0);
+                           if (rate > bestRate) { bestRate = rate; best = first; }
+                       } else {
+                           const int raceStart = std::max(spawnDelay_, de_[coreCell_]);
+                           if (arrival > raceStart + 2) continue;
+                           const double rate = (2.0 * usable + 22.0) / (arrival + 2.0 * home + 5.0);
+                           if (rate > bestRate) return first;
+                       }
                    }
                    const int key = 4 * m.last + d;
                    if (seen[key]) continue;
@@ -737,7 +1004,7 @@ private:
                    routes_[tail++] = {m.last, d, arrival, first, deadline};
                }
            }
-           return -1;
+           return best;
        }
        // Price the entire trip from the current head, including all commands
        // needed to reach another launch point inside friendly territory.
@@ -878,6 +1145,76 @@ private:
        bool stepSafe(int d) const {
            return firstMoveSafe_[d];
        }
+#if P_ANNEAL_ITERS > 0
+       void annealLoops(int limit, double& bestRate, int& bestDir, Leg* bestLegs, int& bestNl) {
+           if (limit < 3) return;
+           constexpr int cycle = 2400;
+           std::uint64_t rng = 88172645463325252ULL + 0x9e3779b97f4a7c15ULL *
+               (turnNo_ * MAXC + idx(meX_, meY_) + seat_);
+           auto random = [&]() {
+               rng ^= rng << 13;
+               rng ^= rng >> 7;
+               rng ^= rng << 17;
+               return static_cast<std::uint32_t>(rng >> 32);
+           };
+           Leg current[6];
+           int currentNl = 0;
+           double currentRate = 0.0, temperature = 0.0;
+           Sim sample;
+           for (int i = 0; i < P_ANNEAL_ITERS && elapsedMs() < P_ANNEAL_MS; ++i) {
+               if (i % cycle == 0) {
+                   currentNl = bestNl;
+                   std::copy_n(bestLegs, bestNl, current);
+                   currentRate = bestNl > 0 && simulate(current, currentNl, sample) && pathSafe(sample)
+                       ? exactGain(sample) * sample.riskFactor / (loopCost_ + sample.turns) : 0.0;
+                   temperature = 0.14 * std::max(1.0, currentRate);
+               } else {
+                   temperature *= 0.9986;
+               }
+
+               Leg proposal[6];
+               int count = currentNl;
+               const unsigned operation = random() % 16;
+               const int finite = count > 0 && current[count - 1].len < 0 ? count - 1 : count;
+               if (operation < 2 || finite == 0) {
+                   count = 3 + random() % 4;
+                   int dir = random() % 4;
+                   if (dir == (meDir_ ^ 1)) dir = meDir_;
+                   for (int j = 0; j < count; ++j) {
+                       proposal[j] = {dir, j == count - 1 ? -1 : 1 + int(random() % (j == 0 ? 30 : 19))};
+                       dir = (dir < 2 ? 2 : 0) + (random() & 1);
+                   }
+               } else {
+                   std::copy_n(current, count, proposal);
+                   const int edge = random() % finite;
+                   const int delta = 1 + int(random() % (operation < 6 ? 7 : 3));
+                   proposal[edge].len += (random() & 1) ? delta : -delta;
+                   if (proposal[edge].len < 1) continue;
+                   if (operation == 2) proposal[edge].d ^= 1;
+                   if (operation == 3) {
+                       Leg repaired[6];
+                       if (!completeLoop(proposal, edge + 1, limit, repaired, count)) continue;
+                       std::copy_n(repaired, count, proposal);
+                   }
+               }
+               if (!simulate(proposal, count, sample) || !sample.cap || sample.turns > limit || !pathSafe(sample)) continue;
+               const double rate = exactGain(sample) * sample.riskFactor / (loopCost_ + sample.turns);
+               if (rate > bestRate) {
+                   bestRate = rate;
+                   bestDir = proposal[0].d;
+                   bestNl = count;
+                   std::copy_n(proposal, count, bestLegs);
+               }
+               const double change = rate - currentRate;
+               const double draw = double(random()) / 4294967296.0;
+               if (change >= 0.0 || draw < std::exp(change / temperature)) {
+                   currentRate = rate;
+                   currentNl = count;
+                   std::copy_n(proposal, count, current);
+               }
+           }
+       }
+#endif
        int decide() {
            int remaining = maxTurns_ - turnNo_ + 1;
            if (raiding_) buildRaidDist();
@@ -1063,11 +1400,20 @@ private:
                    }
                }
            }
+#if P_ANNEAL_ITERS > 0
+           annealLoops(limitT, bestRate, bestDir, bestLegs, bestNl);
+#endif
            int bestL = 0;
            if (bestNl > 0) {
                if (simulate(bestLegs, bestNl, s)) bestL = s.turns; else bestL = INF;
            }
            int arrival = 0;
+           if constexpr (rewards) {
+               const int coreDir = approachCore(remaining, bestRate);
+               if (coreDir >= 0) { bestDir = coreDir; bestNl = 0; bestL = INF; }
+               const int attackDir = rewardIntercept(remaining, bestRate, arrival);
+               if (attackDir >= 0) { bestDir = attackDir; bestNl = 0; bestL = arrival; }
+           } else {
            const bool contested = recentLoss_ >= 15.0 || opTl_ >= 18;
            const bool intrusion = profile != Profile::V2 && invadedTrailValue_ >= 4;
            const int cutHorizon = intrusion ? 10 : (raiding_ ? (contested ? 4 : 1) : remaining);
@@ -1096,6 +1442,7 @@ private:
                    bestNl = 0;
                    bestL = arrival;
                }
+           }
            }
 #ifdef DEBUG
            if (turnNo_ >= DBG_T0 && turnNo_ < DBG_T1) {
@@ -1237,7 +1584,8 @@ private:
            }
            if (s.coreAtClose) {
                const int rate = int(params_.core_closure_bonus_rate * 1000 + 0.5);
-               gain += rawFace * rate / 1000;
+               const int bonus = rawFace * rate / 1000;
+               gain += bonus * (rewards ? 1.35 : 1.0);
            }
            return gain;
        }

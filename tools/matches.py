@@ -20,6 +20,7 @@ from engine.match import Match, ProcessBot
 from engine.protocol import dumps
 from engine.replay import verify_replay
 from sdk.cpp.build import build_bot
+from sdk.submission import submission_language
 
 
 def bot_dir(name):
@@ -33,6 +34,14 @@ def bot_dir(name):
 
 def build(name):
     source = bot_dir(name)
+    language = submission_language(source)
+    if language == 'python':
+        digest = sha256()
+        for path in [source / 'bot.json', source / 'requirements.txt', *sorted(source.rglob('*.py'))]:
+            digest.update(path.relative_to(source).as_posix().encode() + b'\0' + path.read_bytes())
+        return None, digest.hexdigest()[:16]
+    if language != 'cpp':
+        raise ValueError(f'Batch build supports Python and C++ submissions, got {language}')
     sdk = KIT / 'sdk' / 'cpp'
     files = [source / 'strategy.hpp', source / 'CMakeLists.txt', source / 'bot.json',
              sdk / 'main.cpp', sdk / 'bot_sdk.hpp', sdk / 'CMakeLists.txt']
@@ -73,7 +82,7 @@ def play(job):
     names, seed, builds, replay_dir = job
     board = generate(seed, 'finals')
     with ExitStack() as resources:
-        bots = [BuiltBot(name, builds[name][0]) for name in names]
+        bots = [BuiltBot(name, builds[name][0]) if builds[name][0] else ProcessBot(bot_dir(name)) for name in names]
         for bot in bots:
             resources.callback(bot.close)
         game, errors, replay = Match(board, bots, names=names, run_id=f'run-{secrets.randbits(64)}.1',
@@ -106,8 +115,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pair', nargs=2, action='append', required=True, metavar=('A', 'B'))
     parser.add_argument('--seeds', nargs='+', type=int, required=True)
-    parser.add_argument('--jobs', type=int, default=1)
-    parser.add_argument('--build-jobs', type=int, choices=range(1, 7), default=1,
+    parser.add_argument('--jobs', type=int, default=8, help='Concurrent matches (default: 8)')
+    parser.add_argument('--build-jobs', type=int, choices=range(1, 7), default=6,
                         help='Concurrent bot builds, one compiler job per build')
     parser.add_argument('--out', type=Path, required=True, help='New JSON Lines file')
     parser.add_argument('--replays', type=Path, help='Also save and independently verify each replay')
