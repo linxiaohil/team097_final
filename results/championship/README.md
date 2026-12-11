@@ -27,12 +27,29 @@ territory 与 territory_route 都赢了 21/24 单局，分别赢下 12/12 和 10
 
 复赛采用 `random.Random(196443).sample(range(9900000,18000000),8)` 抽取的另一批地图。前两名与两个新候选同场比较。harvest_fix 估算争核绕行、持核闭环的后续机会以及终局真实净分。其初版 harvest 的局部变量和模板参数重名，在开赛前已将其改名并另存快照。expedition 保存远程出发点、争核和前线路线，每回合重查安全性与局势，目标是减少领地内折返。
 
+| 复赛候选 | anneal 单局 | neural 单局 | adaptive_exposure 单局 |
+| --- | ---: | ---: | ---: |
+| expedition | 14/16 | 12/16 | 12/16 |
+| harvest_fix | 12/16 | 11/16 | 12/16 |
+| territory | 11/16 | 10/16 | 9/16 |
+| territory_route | 11/16 | 10/16 | 7/16 |
+
+expedition 的最弱对阵为 12/16，赢得复赛。冻结后的六图循环中，expedition 获得六局制 4/6、换位地图 12/18、单局 21/36 和净分 +12,136，按六局胜场排名第一。[复赛逐局](semifinal.jsonl) · [六图循环](ladder-challenger.jsonl)
+
 以对最难对手的单局胜率优先，其次比较三个对手的单局胜率之和、最弱及合计换位胜率、平均净分。冻结胜者之后，在 67203141～67203146 六张图上与旧三强完成四人循环。独立验收使用 `random.Random(34211127).sample(range(30000000,67000000),51)` 得到的 51 个种子，目标为每个对手同时赢下至少 82/102 单局、41/51 张换位图。每三张图按种子升序另计一场六局制。区间按独立地图计算。实际比赛手绘地图和外队对手另计。
+
+| 验收对手 | 单局 | 换位地图 | 六局制 | 换位胜率 95% 区间 |
+| --- | ---: | ---: | ---: | ---: |
+| anneal | 83/102 | 48/51 | 17/17 | 84.1%～98.0% |
+| neural | 72/102 | 42/51 | 16/17 | 69.8%～90.4% |
+| adaptive_exposure | 74/102 | 39/51 | 16/17 | 63.2%～86.0% |
+
+306 局完整验收中，expedition 对 anneal 同时过线，对 neural 仅换位地图过线，对 adaptive_exposure 两项均未过线。该版发布为第一轮阶段成果。对手在单局内更早建立领土优势时，仍需改善较弱出生位的围地和争核收益。 [独立验收逐局](validation.jsonl)
 
 实验分支按候选名保存四文件快照，每个快照都含独立 README。复现时把对应候选放入本仓库的 `.bench/candidates/<名称>` 下。运行以下命令可对某个候选重放独立验收，支持在相同源码与种子上加 `--resume` 续跑。[迭代源码备份](https://github.com/linxiaohil/team097_final/tree/experiments/championship)
 
 ```powershell
 $seeds = (python -c "import random; print(*random.Random(34211127).sample(range(30000000,67000000),51))").Split(' ')
-$bot = 'territory'
+$bot = 'expedition'
 python -B tools/matches.py --pair $bot anneal --pair $bot neural --pair $bot adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 5 --out .bench/repeat-championship.jsonl
 ```

@@ -1,2 +1,2 @@
 #pragma once
-#include "variants/anneal/strategy.hpp"
+#include "variants/expedition/strategy.hpp"

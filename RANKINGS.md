@@ -35,7 +35,16 @@
 
 每组对阵使用 51 张预先抽取的地图，均同图交换出生点。单局与六局制结果一并列出。每个对手均须至少赢 82/102 单局和 41/51 张换位地图，两种实测比例均超过 80%。区间为按地图计算的 Wilson 95% 区间。
 
-暂无完整验收对阵。
+### `expedition` `d6814bae`
+
+| 统计一方 | 对手 | 单局胜场 | 换位地图胜场 | 地图胜率 95% 区间 | 六局胜场 | 正常局总比分 | 记录 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `expedition` `d6814bae` | `adaptive_exposure` `feb37389` | 74/102 | 39/51（76.5%） | 63.2%～86.0% | 16/17 | 137,611–71,260 | [validation](results/championship/validation.jsonl) |
+| `expedition` `d6814bae` | `anneal` `779bebf3` | 83/102 | 48/51（94.1%） | 84.1%～98.0% | 17/17 | 151,004–62,387 | [validation](results/championship/validation.jsonl) |
+| `expedition` `d6814bae` | `neural` `f68d40b0` | 72/102 | 42/51（82.4%） | 69.8%～90.4% | 16/17 | 138,923–72,019 | [validation](results/championship/validation.jsonl) |
+
+尚未达到三个对手各超过 80% 的门槛。
+
 
 ## 新策略独立验收
 
@@ -195,6 +204,7 @@
 | `b2` | [README](variants/b2/README.md) | [strategy-b2](https://github.com/linxiaohil/team097_final/tree/strategy-b2) |
 | `c12` | [README](variants/c12/README.md) | [strategy-c12](https://github.com/linxiaohil/team097_final/tree/strategy-c12) |
 | `core` | [README](variants/core/README.md) | [strategy-core](https://github.com/linxiaohil/team097_final/tree/strategy-core) |
+| `expedition` | [README](variants/expedition/README.md) | [strategy-expedition](https://github.com/linxiaohil/team097_final/tree/strategy-expedition) |
 | `hybrid` | [README](variants/hybrid/README.md) | — |
 | `neural` | [README](variants/neural/README.md) | [strategy-neural](https://github.com/linxiaohil/team097_final/tree/strategy-neural) |
 | `python_tactical` | [README](variants/python_tactical/README.md) | — |
