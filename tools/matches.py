@@ -1,7 +1,7 @@
 """Play paired 600-turn finals games through the kit's timed HTTP referee."""
 import argparse
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import ExitStack
 from hashlib import sha256
 import os
@@ -88,9 +88,13 @@ def play(job):
                 if event['t'] == 'core_bonus':
                     stats[event['s']]['closure_bonus'] += event['bonus']
     times = [obs['us'] for obs in replay['observations'] if 'us' in obs]
+    samples = [sorted(pair[s] for pair in times) for s in (0, 1)]
     row = dict(seed=seed, core_seed=seed, players=names, builds=[builds[n][1] for n in names],
                **replay['result'], errors=errors, bonus=game.bonus_score, events=stats,
-               max_ms=[round(max((pair[s] for pair in times), default=0) / 1000, 3) for s in (0, 1)])
+               max_ms=[us[-1] / 1000 if us else 0 for us in samples],
+               p99_ms=[us[(99 * len(us) - 1) // 100] / 1000 if us else 0 for us in samples],
+               over_100ms=[sum(t >= 100_000 for t in us) for us in samples],
+               requests=len(times))
     if replay_dir:
         verify_replay(replay)
         path = replay_dir / f'{seed}-{names[0]}-{names[1]}.json'
@@ -103,6 +107,8 @@ def main():
     parser.add_argument('--pair', nargs=2, action='append', required=True, metavar=('A', 'B'))
     parser.add_argument('--seeds', nargs='+', type=int, required=True)
     parser.add_argument('--jobs', type=int, default=1)
+    parser.add_argument('--build-jobs', type=int, choices=range(1, 7), default=1,
+                        help='Concurrent bot builds, one compiler job per build')
     parser.add_argument('--out', type=Path, required=True, help='New JSON Lines file')
     parser.add_argument('--replays', type=Path, help='Also save and independently verify each replay')
     args = parser.parse_args()
@@ -113,7 +119,10 @@ def main():
     for key in ('TEMP', 'TMP', 'TMPDIR'):
         os.environ[key] = str(tmp)
     tempfile.tempdir = str(tmp)
-    builds = {name: build(name) for name in sorted({n for pair in args.pair for n in pair})}
+    names = sorted({n for pair in args.pair for n in pair})
+    os.environ['CMAKE_BUILD_PARALLEL_LEVEL'] = '1'
+    with ThreadPoolExecutor(args.build_jobs) as builders:
+        builds = dict(zip(names, builders.map(build, names)))
     if args.replays:
         args.replays.mkdir(parents=True, exist_ok=True)
     args.out.parent.mkdir(parents=True, exist_ok=True)

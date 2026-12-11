@@ -87,7 +87,8 @@ inline int ctz64(std::uint64_t v) {
 }  // namespace strat_detail
 enum class Profile { C12, V3, B2, V2, Core, Tempo, Adaptive };
 
-template<Profile profile>
+template<Profile profile, bool expanded = false, bool exposure = profile == Profile::B2,
+         bool longerBudget = expanded>
 class FinalsPlanner {
 public:
        explicit FinalsPlanner(const bot_sdk::InitState& init) {
@@ -290,7 +291,7 @@ private:
            cutAttempts_ = 0.93 * cutAttempts_ + (attempted ? 1.0 : 0.0);
        }
        void readState(const bot_sdk::TurnState& st) {
-           if constexpr (profile == Profile::B2) observeCutChoice(st);
+           if constexpr (exposure) observeCutChoice(st);
            finals_ = st.finals.has_value();
            myHold_ = enemyHold_ = 0;
            coreCell_ = -1;
@@ -676,7 +677,7 @@ private:
            const int close = 2 * (approach + P_MARGIN) + s.closeTick;
            if (approach == 0 && !firstMoveSafe_[s.firstDir]) return false;
            if (meTl_ > 0 && minDeTick_ <= close) return false;
-           if constexpr (profile != Profile::B2) {
+           if constexpr (!exposure) {
                s.riskFactor = 1.0;
                for (int i = 0; i < s.nt; ++i)
                    if (deTick_[s.tcells[i]] <= close) return false;
@@ -793,11 +794,11 @@ private:
                }
                if (nearby) continue;
                picked.push_back(e);
-               if (picked.size() >= 12) break;
+               if (picked.size() >= (expanded ? 24u : 12u)) break;
            }
            int approachDir = -1;
            for (const auto& e : picked) {
-               if (elapsedMs() >= 12.0) break;
+               if (elapsedMs() >= (longerBudget ? 30.0 : 12.0)) break;
                for (int a : {2, 4, 7, 11, 16}) {
                    for (int b : {2, 5, 9, 15}) {
                        for (int side : {0, 1}) {
@@ -943,17 +944,18 @@ private:
            double bestRate = 0;
            int bestDir = -1;
            Leg bestLegs[6]; int bestNl = 0;
-           if constexpr (profile == Profile::C12) {
+           if constexpr (profile == Profile::C12 || expanded) {
                for (int d = 0; d < 4; ++d) {
                    if (!firstMoveSafe_[d]) continue;
                    for (int side : {0, 1}) {
                        const int across = (d < 2 ? 2 : 0) + side;
-                       for (int a = 3; a <= 30; a += 3)
-                           for (int b = 3; b <= 30; b += 3)
+                       const int stride = expanded ? 2 : 3;
+                       for (int a = 3; a <= 30; a += stride)
+                           for (int b = 3; b <= 30; b += stride)
                                for (int offset : {-2, 0, 2}) {
                                    Leg loop[] = {{d, a}, {across, b}, {d ^ 1, a + offset}, {across ^ 1, -1}};
                                    if (!simulate(loop, 4, s) || s.turns > limitT || !pathSafe(s)) continue;
-                                   const double rate = exactGain(s) / (loopCost_ + s.turns);
+                                   const double rate = exactGain(s) * s.riskFactor / (loopCost_ + s.turns);
                                    if (rate <= bestRate) continue;
                                    bestRate = rate; bestDir = d; bestNl = 4;
                                    std::copy_n(loop, 4, bestLegs);
@@ -1004,7 +1006,7 @@ private:
            if (meTl_ > 0) considerReturn(nullptr, 0);
            for (int d = 0; d < 4; ++d) {
                if (d == (meDir_ ^ 1)) continue;
-               for (int length = 1; length <= 23 && elapsedMs() < 10.0; length += 2) {
+               for (int length = 1; length <= 23 && elapsedMs() < (longerBudget ? 24.0 : 10.0); length += 2) {
                    Leg prefix[2] = {{d, length}, {0, 0}};
                    considerReturn(prefix, 1);
                    for (int side : {0, 1}) {
