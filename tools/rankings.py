@@ -22,6 +22,12 @@ BUDGET_SEEDS = Random(971211).sample(range(100_000, 999_999), 57)
 METHOD_SEEDS = Random(921208).sample(range(1_100_000, 9_900_000), 57)
 METHOD_ANCHORS = ('adaptive_exposure', 'c12', 'b2')
 CHAMPIONSHIP_ANCHORS = ('anneal', 'neural', 'adaptive_exposure')
+CHAMPIONSHIP_200_ANCHORS = {
+    'anneal': '779bebf344c16cb0',
+    'neural': 'f68d40b0b384e73a',
+    'adaptive_exposure': 'feb373899b530aed',
+}
+CHAMPIONSHIP_200_CANDIDATES = {'comet': 'a3cb64a06b645a60'}
 CHAMPIONSHIP_LADDER_SEEDS = range(67_203_141, 67_203_147)
 CHAMPIONSHIP_VALIDATION_SEEDS = Random(34211127).sample(range(30_000_000, 67_000_000), 51)
 SECOND_VALIDATION_SEEDS = Random(73221690).sample(range(81_000_000, 90_000_000), 51)
@@ -65,7 +71,7 @@ class Series:
         return own, other
 
 
-def read_series(path, expected):
+def read_series(path, expected, *, frozen=None):
     groups = defaultdict(lambda: defaultdict(list))
     if not path.is_file():
         return [], 0
@@ -93,6 +99,11 @@ def read_series(path, expected):
         if seed not in expected or row['core_seed'] != seed:
             raise ValueError(f'{path}:{number}: seed outside the declared protocol')
         pair = tuple(sorted(Build(name, digest) for name, digest in zip(names, digests)))
+        if frozen is not None and (
+            pair not in frozen or type(seed) is not int or type(row['core_seed']) is not int
+            or row.get('map_id') is not None or row.get('map_sha256') is not None
+        ):
+            raise ValueError(f'{path}:{number}: expected a frozen random-map matchup')
         if any(game['players'] == names for game in groups[pair][seed]):
             raise ValueError(f'{path}:{number}: duplicate seats for seed {seed}')
         groups[pair][seed].append(row)
@@ -265,6 +276,75 @@ def championship_validation(series, pending, label):
     return lines
 
 
+def championship_200_results():
+    directory = RESULTS / 'championship'
+    schedules = {
+        path.name.removesuffix('.seeds.json') for path in directory.glob('*-200.jsonl.seeds.json')
+    }
+    records = {path.name for path in directory.glob('*-200.jsonl')}
+    groups = []
+    pending = 0
+    manifest_links = []
+    for filename in sorted(schedules | records):
+        path = directory / filename
+        manifest = path.with_suffix('.jsonl.seeds.json')
+        if not manifest.is_file():
+            raise ValueError(f'{path}: missing frozen seed schedule')
+        seeds = json.loads(manifest.read_text(encoding='utf-8'))
+        if (not isinstance(seeds, list) or len(seeds) != 200
+                or any(type(seed) is not int or not 0 <= seed < 2**31 for seed in seeds)
+                or len(set(seeds)) != 200):
+            raise ValueError(f'{manifest}: expected 200 distinct random seeds')
+        name = path.stem.removesuffix('-200')
+        if name not in CHAMPIONSHIP_200_CANDIDATES:
+            raise ValueError(f'{path}: challenger build has not been frozen for this schedule')
+        challenger = Build(name, CHAMPIONSHIP_200_CANDIDATES[name])
+        frozen = {
+            tuple(sorted((challenger, Build(anchor, digest))))
+            for anchor, digest in CHAMPIONSHIP_200_ANCHORS.items()
+        }
+        complete, _ = read_series(path, set(seeds), frozen=frozen)
+        groups.extend(complete)
+        pending += len(frozen) - len(complete)
+        manifest_links.append(f'[{name}]({manifest.relative_to(ROOT).as_posix()})')
+    return groups, pending, manifest_links
+
+
+def championship_200_validation():
+    series, pending, manifest_links = championship_200_results()
+    lines = [
+        '### 扩展验收 · 200 张预先冻结随机图', '',
+        '每个候选对三个固定构建分别进行 200 张地图、400 局同图换位。'
+        '每名对手均须至少赢 321/400 单局和 161/200 张换位地图，两项实测胜率均严格超过 80%。'
+        '六局制只统计每三张图组成的 66 场，剩余两张计入单局与地图统计。'
+        '区间为按地图计算的 Wilson 95% 区间。', '',
+    ]
+    if manifest_links:
+        lines += ['冻结种子清单为 ' + '、'.join(manifest_links) + '。', '']
+    if pending:
+        lines += [f'另有 {pending} 组对阵尚未完成全部同图换位。', '']
+    by_candidate = defaultdict(list)
+    for group in series:
+        player, opponent = group.sides
+        if player.name in CHAMPIONSHIP_200_ANCHORS:
+            player, opponent = opponent, player
+        by_candidate[player].append((opponent, group))
+    if not by_candidate:
+        return lines + ['暂无完整的 200 图验收对阵。']
+    for player, matchups in sorted(by_candidate.items()):
+        lines += [f'#### {player.label}', '', *CHAMPIONSHIP_MATCH_HEADER]
+        for opponent, group in sorted(matchups, key=lambda item: item[0]):
+            lines.append(championship_match_row(group, player, opponent))
+        if len(matchups) < len(CHAMPIONSHIP_200_ANCHORS):
+            status = '等待三个对手完成全部换位结果。'
+        else:
+            totals = [group.totals(player) for _, group in matchups]
+            passed = all(singles['win'] >= 321 and maps['win'] >= 161 for singles, maps, _ in totals)
+            status = '三个对手均超过 80% 门槛。' if passed else '尚未达到三个对手各超过 80% 的门槛。'
+        lines += ['', status, '']
+    return lines
+
+
 def render():
     ladder_anchors, ladder_anchors_pending = collect([('championship/ladder-anchors.jsonl', CHAMPIONSHIP_LADDER_SEEDS)])
     ladder_challengers, ladder_challengers_pending = collect([
@@ -333,6 +413,8 @@ def render():
         *championship_validation(championship, championship_pending, '第一轮 · 51 张预留图'),
         '',
         *championship_validation(second, second_pending, '第二轮 · 另一批 51 张预留图'),
+        '',
+        *championship_200_validation(),
         '',
         '## 新策略独立验收',
         '',

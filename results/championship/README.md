@@ -88,3 +88,33 @@ relay 的最弱单局胜场由同批 expedition 的 9/14 提升至 10/14。relay
 $seeds = (python -c "from random import Random; print(*Random(73221690).sample(range(81000000,90000000),51))").Split(' ')
 python -B tools/matches.py --pair relay anneal --pair relay neural --pair relay adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 5 --out .bench/repeat-relay-validation.jsonl
 ```
+
+## 第三轮 200 图扩展验收
+
+comet 从 relay 派生，将争核拆为拾取前和持核返程两段。拾取前最多搜索 26 回合，拾取后按两步移动再搜索至多 13 回合。搜索检查缺陷、朝向、轮廓和对手到达时间，并按返程后剩余的持核时间估价。[comet 冻结源码](https://github.com/linxiaohil/team097_final/tree/bca1dd2/comet)
+
+赛前冻结 200 个不重复的随机地图种子。每张地图用相同晶核序列对三个基线各换位两局，总计 1,200 局。每个对手至少需赢 321/400 单局和 161/200 张换位地图，才同时严格超过 80%。六局制按种子顺序每三图一场，其余两张图仍计入单局与换位地图成绩。[冻结种子](comet-200.jsonl.seeds.json) · [逐局记录](comet-200.jsonl)
+
+| 对手 | 0 号位胜–负 | 1 号位胜–负 | 单局胜率 | 换位地图胜率 | 地图胜率 Wilson 95% 区间 | 六局制胜场 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| anneal | 165–35 | 152–48 | 317/400（79.25%） | 170/200（85.0%） | 79.4%～89.3% | 62/66 |
+| neural | 165–35 | 151–49 | 316/400（79.0%） | 173/200（86.5%） | 81.1%～90.5% | 62/66 |
+| adaptive_exposure | 156–44 | 160–40 | 316/400（79.0%） | 178/200（89.0%） | 83.9%～92.6% | 66/66 |
+
+实测换位地图胜率对三家均超过 80%。单局对 anneal 距至少 321 胜的门槛差 4 局，对 neural、adaptive_exposure 各差 5 局，双门槛未达成。对 anneal 和 neural，comet 的 0 号位各赢 165 局，1 号位分别赢 152 和 151 局。胜率口径均使用全部预定对局。[验收排名](../../RANKINGS.md)
+
+逐局核验确认每个对手 400 局、200 个种子各两个座位，晶核种子与地图种子相同，四个构建摘要和赛前冻结值一致。1,200 局全部打满 600 回合。双方无响应错误或超过 100 毫秒的响应。往返耗时如下。
+
+| 策略 | 构建摘要 | 平均耗时（毫秒） | 单回合最大耗时（毫秒） |
+| --- | --- | ---: | ---: |
+| comet | `a3cb64a06b645a60` | 9.219 | 47.637 |
+| anneal | `779bebf344c16cb0` | 12.086 | 67.817 |
+| neural | `f68d40b0b384e73a` | 6.173 | 40.743 |
+| adaptive_exposure | `feb373899b530aed` | 6.201 | 40.118 |
+
+复现时在决赛仓库根目录运行，冻结的 comet 四文件位于 `.bench/candidates/comet`。
+
+```powershell
+$seeds = Get-Content -Raw results/championship/comet-200.jsonl.seeds.json | ConvertFrom-Json
+python -B tools/matches.py --pair comet anneal --pair comet neural --pair comet adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 5 --out .bench/repeat-comet-200.jsonl
+```
