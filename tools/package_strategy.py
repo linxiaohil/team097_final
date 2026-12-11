@@ -15,13 +15,15 @@ def git_output(*args):
 
 
 def standalone_header(entry_data, commit):
-    entry = entry_data.decode("utf-8").splitlines()
-    planner = git_output("show", f"{commit}:src/planner.hpp").decode("utf-8").splitlines()
-    if entry.count(PLANNER_INCLUDE) != 1 or planner[:1] != ["#pragma once"]:
-        raise ValueError("The strategy or planner include layout changed")
-    index = entry.index(PLANNER_INCLUDE)
-    entry[index:index + 1] = planner[1:]
-    header = "\n".join(entry) + "\n"
+    header = entry_data.decode("utf-8")
+    entry = header.splitlines()
+    if PLANNER_INCLUDE in entry:
+        planner = git_output("show", f"{commit}:src/planner.hpp").decode("utf-8").splitlines()
+        if entry.count(PLANNER_INCLUDE) != 1 or planner[:1] != ["#pragma once"]:
+            raise ValueError("The strategy or planner include layout changed")
+        index = entry.index(PLANNER_INCLUDE)
+        entry[index:index + 1] = planner[1:]
+        header = "\n".join(entry) + "\n"
     includes = re.findall(r'^\s*#\s*include\s*"([^"]+)"', header, re.MULTILINE)
     if set(includes) != {"bot_sdk.hpp"}:
         raise ValueError(f"Unexpected local header dependencies: {includes}")

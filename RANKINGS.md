@@ -12,17 +12,30 @@
 
 三位基线和冻结候选两两交手。每对使用种子 67203141～67203146，同图换位共 12 局，分为两场六局制。全循环按六局胜数、换位地图胜数、单局胜数、正常局净分排序。相同排名键并列。地图胜率区间按单张地图计算。
 
-等待同一组构建完成六个两两对阵后生成名次。
+### `expedition` `d6814bae` 所在循环
+
+| 名次 | 策略构建 | 六局胜场 | 换位地图胜场 | 单局胜场 | 正常局总得分 | 正常局净分 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | `expedition` `d6814bae` | 4/6 | 12/18 | 21/36 | 42,163 | +12,136 |
+| 2 | `neural` `f68d40b0` | 3/6 | 8/18 | 17/36 | 34,160 | -4,179 |
+| 3 | `anneal` `779bebf3` | 3/6 | 7/18 | 16/36 | 32,214 | -5,483 |
+| 4 | `adaptive_exposure` `feb37389` | 2/6 | 9/18 | 18/36 | 34,038 | -2,474 |
 
 | 统计一方 | 对手 | 单局胜场 | 换位地图胜场 | 地图胜率 95% 区间 | 六局胜场 | 正常局总比分 | 记录 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | `adaptive_exposure` `feb37389` | `anneal` `779bebf3` | 6/12 | 4/6（66.7%） | 30.0%～90.3% | 1/2 | 11,906–10,833 | [ladder-anchors](results/championship/ladder-anchors.jsonl) |
+| `expedition` `d6814bae` | `adaptive_exposure` `feb37389` | 5/12 | 2/6（33.3%） | 9.7%～70.0% | 1/2 | 12,044–11,947 | [ladder-challenger](results/championship/ladder-challenger.jsonl) |
 | `adaptive_exposure` `feb37389` | `neural` `f68d40b0` | 5/12 | 1/6（16.7%） | 3.0%～56.4% | 0/2 | 10,185–13,635 | [ladder-anchors](results/championship/ladder-anchors.jsonl) |
+| `expedition` `d6814bae` | `anneal` `779bebf3` | 7/12 | 4/6（66.7%） | 30.0%～90.3% | 1/2 | 12,972–10,374 | [ladder-challenger](results/championship/ladder-challenger.jsonl) |
 | `anneal` `779bebf3` | `neural` `f68d40b0` | 5/12 | 3/6（50.0%） | 18.8%～81.2% | 1/2 | 11,007–12,819 | [ladder-anchors](results/championship/ladder-anchors.jsonl) |
+| `expedition` `d6814bae` | `neural` `f68d40b0` | 9/12 | 6/6（100.0%） | 61.0%～100.0% | 2/2 | 17,147–7,706 | [ladder-challenger](results/championship/ladder-challenger.jsonl) |
+
 
 ## 三对手 80% 门槛验收
 
 每组对阵使用 51 张预先抽取的地图，均同图交换出生点。单局与六局制结果一并列出。每个对手均须至少赢 82/102 单局和 41/51 张换位地图，两种实测比例均超过 80%。区间为按地图计算的 Wilson 95% 区间。
+
+另有 3 组对阵正在收集完整换位结果。
 
 暂无完整验收对阵。
 
