@@ -2,13 +2,13 @@
 import argparse
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from itertools import product
+from itertools import combinations, product
 import json
 from pathlib import Path
 from random import Random
 import re
 
-from standings import decision
+from standings import NORMAL, decision, wilson95
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / 'results'
@@ -21,6 +21,9 @@ SUBMISSION = {'ec188d5cae6244d9': 'adaptive'}
 BUDGET_SEEDS = Random(971211).sample(range(100_000, 999_999), 57)
 METHOD_SEEDS = Random(921208).sample(range(1_100_000, 9_900_000), 57)
 METHOD_ANCHORS = ('adaptive_exposure', 'c12', 'b2')
+CHAMPIONSHIP_ANCHORS = ('anneal', 'neural', 'adaptive_exposure')
+CHAMPIONSHIP_LADDER_SEEDS = range(67_203_141, 67_203_147)
+CHAMPIONSHIP_VALIDATION_SEEDS = Random(34211127).sample(range(30_000_000, 67_000_000), 51)
 
 
 @dataclass(frozen=True, order=True)
@@ -50,6 +53,15 @@ class Series:
         maps = Counter(decision(pair, player.name)[0] for pair in self.pairs)
         six = Counter(decision(games[i:i + 6], player.name)[0] for i in range(0, len(games) - 5, 6))
         return singles, maps, six
+
+    def scores(self, player):
+        own = other = 0
+        for game in (game for pair in self.pairs for game in pair):
+            if game['reason'] in NORMAL:
+                seat = game['players'].index(player.name)
+                own += game['score'][seat]
+                other += game['score'][1 - seat]
+        return own, other
 
 
 def read_series(path, expected):
@@ -141,7 +153,123 @@ def comparison(series, challengers, anchors):
     return lines or ['', '尚无完成完整共同对手验收的构建。']
 
 
+def championship_match_row(group, player, opponent):
+    singles, maps, six = group.totals(player)
+    wins, count = maps['win'], sum(maps.values())
+    low, high = wilson95(wins, count)
+    own_score, other_score = group.scores(player)
+    source = group.path.relative_to(ROOT).as_posix()
+    return (f'| {player.label} | {opponent.label} | {record(singles)} | {record(maps)}（{wins / count:.1%}）'
+            f' | {low:.1%}～{high:.1%} | {record(six)} | {own_score:,}–{other_score:,}'
+            f' | [{group.path.stem}]({source}) |')
+
+
+CHAMPIONSHIP_MATCH_HEADER = [
+    '| 统计一方 | 对手 | 单局胜场 | 换位地图胜场 | 地图胜率 95% 区间 | 六局胜场 | 正常局总比分 | 记录 |',
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |',
+]
+
+
+def championship_ladder(anchors, challengers, pending):
+    lines = [
+        '## 四强同图循环榜', '',
+        '三位基线和冻结候选两两交手。每对使用种子 67203141～67203146，'
+        '同图换位共 12 局，分为两场六局制。全循环按六局胜数、换位地图胜数、单局胜数、正常局净分排序。'
+        '相同排名键并列。地图胜率区间按单张地图计算。', '',
+    ]
+    if pending:
+        lines += [f'另有 {pending} 组对阵正在收集完整换位结果。', '']
+    challenger_builds = {
+        player for group in challengers for player in group.sides if player.name not in CHAMPIONSHIP_ANCHORS
+    }
+    anchor_pairs = {frozenset(pair) for pair in combinations(CHAMPIONSHIP_ANCHORS, 2)}
+    complete = False
+    for candidate in sorted(challenger_builds):
+        matches = [
+            group for group in anchors if frozenset(player.name for player in group.sides) in anchor_pairs
+        ] + [
+            group for group in challengers if candidate in group.sides
+            and any(player.name in CHAMPIONSHIP_ANCHORS for player in group.sides)
+        ]
+        builds = {player for group in matches for player in group.sides}
+        actual = {frozenset(group.sides) for group in matches}
+        if len(builds) != 4 or len(matches) != 6 or actual != {frozenset(pair) for pair in combinations(builds, 2)}:
+            continue
+        complete = True
+        lines += [f'### {candidate.label} 所在循环', '',
+                  '| 名次 | 策略构建 | 六局胜场 | 换位地图胜场 | 单局胜场 | 正常局总得分 | 正常局净分 |',
+                  '| ---: | --- | ---: | ---: | ---: | ---: | ---: |']
+        standings = []
+        for player in sorted(builds):
+            player_matches = [group for group in matches if player in group.sides]
+            singles, maps, six = (
+                sum(counters, Counter()) for counters in zip(*(group.totals(player) for group in player_matches))
+            )
+            own_score, other_score = map(sum, zip(*(group.scores(player) for group in player_matches)))
+            key = six['win'], maps['win'], singles['win'], own_score - other_score
+            standings.append((key, player, six, maps, singles, own_score))
+        previous_key = None
+        for position, row in enumerate(sorted(standings, key=lambda entry: entry[0], reverse=True), 1):
+            key, player, six, maps, singles, own_score = row
+            if key != previous_key:
+                rank, previous_key = position, key
+            lines.append(f'| {rank} | {player.label} | {record(six)} | {record(maps)} | {record(singles)}'
+                         f' | {own_score:,} | {key[-1]:+,} |')
+        lines += ['', *CHAMPIONSHIP_MATCH_HEADER]
+        for group in sorted(matches, key=lambda item: item.sides):
+            first, second = group.sides
+            if second == candidate:
+                first, second = second, first
+            lines.append(championship_match_row(group, first, second))
+        lines.append('')
+    if not complete:
+        lines.append('等待同一组构建完成六个两两对阵后生成名次。')
+        if anchors or challengers:
+            lines += ['', *CHAMPIONSHIP_MATCH_HEADER]
+            lines.extend(championship_match_row(group, *group.sides) for group in anchors + challengers)
+    return lines
+
+
+def championship_validation(series, pending):
+    lines = [
+        '## 三对手 80% 门槛验收', '',
+        '每组对阵使用 51 张预先抽取的地图，均同图交换出生点。单局与六局制结果一并列出。'
+        '每个对手均须至少赢 82/102 单局和 41/51 张换位地图，两种实测比例均超过 80%。'
+        '区间为按地图计算的 Wilson 95% 区间。', '',
+    ]
+    by_candidate = defaultdict(list)
+    for group in series:
+        first, second = group.sides
+        if first.name in CHAMPIONSHIP_ANCHORS:
+            first, second = second, first
+        if first.name not in CHAMPIONSHIP_ANCHORS and second.name in CHAMPIONSHIP_ANCHORS:
+            by_candidate[first].append((second, group))
+    if pending:
+        lines += [f'另有 {pending} 组对阵正在收集完整换位结果。', '']
+    if not by_candidate:
+        return lines + ['暂无完整验收对阵。']
+    for player, matchups in sorted(by_candidate.items()):
+        lines += [f'### {player.label}', '', *CHAMPIONSHIP_MATCH_HEADER]
+        for opponent, group in sorted(matchups, key=lambda item: item[0]):
+            lines.append(championship_match_row(group, player, opponent))
+        if {opponent.name for opponent, _ in matchups} != set(CHAMPIONSHIP_ANCHORS):
+            status = '等待三个对手完成全部换位结果。'
+        elif len(matchups) != len(CHAMPIONSHIP_ANCHORS):
+            status = '已记录多个对手构建，请按固定的三个对手构建核对门槛。'
+        else:
+            totals = [group.totals(player) for _, group in matchups]
+            passed = all(singles['win'] >= 82 and maps['win'] >= 41 for singles, maps, _ in totals)
+            status = '三个对手均超过 80% 门槛。' if passed else '尚未达到三个对手各超过 80% 的门槛。'
+        lines += ['', status, '']
+    return lines
+
+
 def render():
+    ladder_anchors, ladder_anchors_pending = collect([('championship/ladder-anchors.jsonl', CHAMPIONSHIP_LADDER_SEEDS)])
+    ladder_challengers, ladder_challengers_pending = collect([
+        ('championship/ladder-challenger.jsonl', CHAMPIONSHIP_LADDER_SEEDS),
+    ])
+    championship, championship_pending = collect([('championship/validation.jsonl', CHAMPIONSHIP_VALIDATION_SEEDS)])
     early = [
         ('migration.jsonl', range(401, 404)), ('league.jsonl', range(401, 404)),
         ('tuning.jsonl', range(510, 513)), ('refinement.jsonl', range(620, 623)),
@@ -183,10 +311,14 @@ def render():
         '两局和六局均先比较胜局数，打平后比较正常局的总分、总领先回合数、总响应时间。'
         '全为双败时记双败，其余裁判应裁定但本地无胜方的场次保留为未定。',
         '',
-        '排名仅比较同一验收批次、相同地图和相同对手构建，按最弱对阵的地图胜数、总地图胜数、'
-        '总单局胜数依次排序。相同排名键并列。表中顺序为单局 · 两局换位 · 六局，数据为胜场／总场。'
+        '历史共同对手排名按最弱对阵的地图胜数、总地图胜数、'
+        '总单局胜数依次排序。相同排名键并列。历史共同对手表的顺序为单局 · 两局换位 · 六局，数据为胜场／总场。'
         '同一地图对多个对手重复使用，合计胜率的分母不能视为独立地图数。'
         '不同批次和对阵强度不能合成全局名次。',
+        '',
+        *championship_ladder(ladder_anchors, ladder_challengers, ladder_anchors_pending + ladder_challengers_pending),
+        '',
+        *championship_validation(championship, championship_pending),
         '',
         '## 新策略独立验收',
         '',

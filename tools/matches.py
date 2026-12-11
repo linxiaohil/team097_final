@@ -27,7 +27,7 @@ from sdk.submission import submission_language
 def bot_dir(name):
     if name == 'submission':
         return ROOT
-    for directory in (ROOT / 'variants' / name, KIT / 'bots' / name):
+    for directory in (ROOT / 'variants' / name, KIT / 'bots' / name, ROOT / '.bench' / 'candidates' / name):
         if (directory / 'bot.json').is_file():
             return directory
     raise ValueError(f'Unknown bot {name}')
