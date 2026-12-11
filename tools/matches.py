@@ -1,0 +1,130 @@
+"""Play paired 600-turn finals games through the kit's timed HTTP referee."""
+import argparse
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import ExitStack
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+KIT = ROOT.parents[1]
+sys.path.insert(0, str(KIT))
+
+from engine.maps import generate
+from engine.match import Match, ProcessBot
+from engine.protocol import dumps
+from engine.replay import verify_replay
+from sdk.cpp.build import build_bot
+
+
+def bot_dir(name):
+    if name == 'submission':
+        return ROOT
+    for directory in (ROOT / 'variants' / name, KIT / 'bots' / name):
+        if (directory / 'bot.json').is_file():
+            return directory
+    raise ValueError(f'Unknown bot {name}')
+
+
+def build(name):
+    source = bot_dir(name)
+    sdk = KIT / 'sdk' / 'cpp'
+    files = [source / 'strategy.hpp', source / 'CMakeLists.txt', source / 'bot.json',
+             sdk / 'main.cpp', sdk / 'bot_sdk.hpp', sdk / 'CMakeLists.txt']
+    digest = sha256()
+    seen = set()
+    while files:
+        path = files.pop().resolve()
+        if path in seen:
+            continue
+        seen.add(path)
+        data = path.read_bytes()
+        digest.update(path.name.encode() + b'\0' + data)
+        for inc in re.findall(rb'^\s*#include\s+"([^"]+)"', data, re.M):
+            header = path.parent / inc.decode()
+            if header.is_file():
+                files.append(header)
+    rev = digest.hexdigest()[:16]
+    work = ROOT / '.bench' / (name + '-' + rev)
+    binary = work / 'bin' / ('bot.exe' if os.name == 'nt' else 'bot')
+    if not binary.is_file():
+        work.mkdir(parents=True, exist_ok=True)
+        build_bot(source, work)
+    return binary, rev
+
+
+class BuiltBot(ProcessBot):
+    """Only reuse the CMake output; the SDK gateway and all referee limits still run."""
+    def __init__(self, name, binary):
+        super().__init__(bot_dir(name))
+        self.binary = binary
+
+    def _command(self):
+        return ([sys.executable, '-E', '-B', '-u', '-m', 'sdk.cpp.cpp_gateway',
+                 str(self.binary), '--cwd', str(self.directory)], KIT)
+
+
+def play(names, seed, builds, replay_dir):
+    board = generate(seed, 'finals')
+    with ExitStack() as resources:
+        bots = [BuiltBot(name, builds[name][0]) for name in names]
+        for bot in bots:
+            resources.callback(bot.close)
+        game, errors, replay = Match(board, bots, names=names, run_id=f'run-{secrets.randbits(64)}.1',
+                                     stage='finals', core_seed=seed).play()
+    stats = [Counter(), Counter()]
+    for frame in replay['frames']:
+        for event in frame['events']:
+            if 's' in event:
+                stats[event['s']][event['t']] += 1
+                if event['t'] == 'bounty':
+                    stats[event['s']]['bounty_score'] += event['total']
+                if event['t'] == 'core_bonus':
+                    stats[event['s']]['closure_bonus'] += event['bonus']
+    times = sorted(obs['us'] for obs in replay['observations'] if 'us' in obs)
+    row = dict(seed=seed, core_seed=seed, players=names, builds=[builds[n][1] for n in names],
+               **replay['result'], errors=errors, bonus=game.bonus_score, events=stats,
+               max_ms=[round(max((pair[s] for pair in times), default=0) / 1000, 3) for s in (0, 1)])
+    if replay_dir:
+        verify_replay(replay)
+        path = replay_dir / f'{seed}-{names[0]}-{names[1]}.json'
+        path.write_text(dumps(replay), encoding='utf-8')
+    return row
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--pair', nargs=2, action='append', required=True, metavar=('A', 'B'))
+    parser.add_argument('--seeds', nargs='+', type=int, required=True)
+    parser.add_argument('--jobs', type=int, default=1)
+    parser.add_argument('--out', type=Path, required=True, help='New JSON Lines file')
+    parser.add_argument('--replays', type=Path, help='Also save and independently verify each replay')
+    args = parser.parse_args()
+    if args.jobs < 1 or len(set(args.seeds)) != len(args.seeds):
+        parser.error('Use a positive worker count and distinct map seeds')
+    tmp = ROOT / '.bench' / 'tmp'
+    tmp.mkdir(parents=True, exist_ok=True)
+    for key in ('TEMP', 'TMP', 'TMPDIR'):
+        os.environ[key] = str(tmp)
+    tempfile.tempdir = str(tmp)
+    builds = {name: build(name) for name in sorted({n for pair in args.pair for n in pair})}
+    if args.replays:
+        args.replays.mkdir(parents=True, exist_ok=True)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with args.out.open('x', encoding='utf-8') as out, ThreadPoolExecutor(args.jobs) as pool:
+        futures = [pool.submit(play, names, seed, builds, args.replays)
+                   for seed in args.seeds for pair in args.pair for names in (pair, pair[::-1])]
+        for future in as_completed(futures):
+            row = future.result()
+            print(dumps(row), file=out, flush=True)
+            print(row['seed'], *row['players'], row['score'], 'errors', row['errors'], flush=True)
+
+
+if __name__ == '__main__':
+    main()
