@@ -1,8 +1,8 @@
 # team097 决赛策略
 
-**当前提交版为 adaptive（主动争核与限时收圈）。** 根目录的 `bot.json`、`CMakeLists.txt`、`strategy.hpp` 和本说明构成平台入口。根头文件选择 `variants/adaptive`，规划器在 `src/planner.hpp`。提交时保留完整仓库目录结构。[提交版策略说明](variants/adaptive/README.md)
+**当前参赛版为 v1.1.0，默认策略为 `adaptive_exposure`。** 在 adaptive 的主动争核和限时收圈上，加入初赛 c12 迁移版的四边闭环、b2 迁移版的轮廓暴露估价，并扩大搜索预算。根入口选择 `variants/adaptive_exposure`，策略共用 `src/planner.hpp`。[本版说明](variants/adaptive_exposure/README.md) · [下载四文件提交包](https://github.com/linxiaohil/team097_final/releases/download/v1.1.0/team097_final-v1.1.0.zip)
 
-六张调参后留出的随机图，每图换位，六种对手，共 72 局。提交版 **52 胜 20 负**，三图六局制 **9 胜 3 负**，双方零响应错误。四个决赛迁移版中，对 c12 为 6–6，对 v3 为 8–4，对 b2 为 5–7，对 v2 为 9–3。另两种陪练各为 12–0。正式固定地图尚未实测。[逐局结果、回放与复现命令](results/README.md)
+51 张预留决赛随机图逐图换位。对决赛 c12、原提交版 adaptive 和决赛 b2，分别赢下 **41/51、36/51、35/51** 个换位对决，三图六局制分别为 **14/17、14/17、13/17**。五组主验收 510 局，平均回合往返 6.197 毫秒、最大 45.776 毫秒，双方零错误。同算法低预算版直接交手赢了 29/51 张图，也提供独立下载。[预算对照和原始记录](results/search-budget/README.md) · [v1.0.0 验收记录](results/README.md)
 
 ## 决赛版本记录
 
@@ -10,13 +10,14 @@
 
 | 日期 | 版本或阶段 | 更新内容 | 对应提交 |
 | --- | --- | --- | --- |
+| 2026-12-12 | [v1.1.0 搜索预算](https://github.com/linxiaohil/team097_final/releases/tag/v1.1.0) | 默认提交改为 adaptive_exposure，另存低预算版。完成 6 张开发图和 51 张预留图的换位对照，清理四个开发候选目录。 | [冻结策略 f37d342](https://github.com/linxiaohil/team097_final/commit/f37d3422c8b865e3c84783cd2c3238e02ab7756f) · [发布快照](https://github.com/linxiaohil/team097_final/tree/v1.1.0) |
 | 2026-12-11 | [v1.0.0 四文件发布包](https://github.com/linxiaohil/team097_final/releases/tag/v1.0.0) | 将已验收的 adaptive 打成独立包，替换首次发布的整仓 ZIP。七个决赛策略各有独立标签。 | [导出工具 264cbdc](https://github.com/linxiaohil/team097_final/commit/264cbdc1d2cf480f027a903f2c699b29d899ab79) · [adaptive 发布快照 d5b0440](https://github.com/linxiaohil/team097_final/commit/d5b04403094392b72dceae1d9d67cc280469a38c) |
 | 2026-12-11 | v1.0.0 首次定版 | 从决赛 v3 派生主动争核版 core 和固定短圈版 tempo，再从 core 派生动态收圈版 adaptive。选定并冻结 adaptive 后，在六张预留地图上完成串行验收。 | [验收源码 6f4a212](https://github.com/linxiaohil/team097_final/commit/6f4a212f3b6b21587438c178a73979f250de97c6) |
 | 2026-12-11 | 首轮决赛迁移 | 迁移 c12、v3、b2、v2，初始提交入口为 c12。适配持核两步移动、碰撞、闭合奖励与截断赏金，并完成同图换位对照。 | [首轮源码 d2a35ab](https://github.com/linxiaohil/team097_final/commit/d2a35abdf194d6e08ad32b86f66bd4e66ab27621) |
 
 ## 策略入口
 
-每个决赛标签的根目录都包含 `strategy.hpp`、`bot.json`、`CMakeLists.txt` 和该版 `README.md`，可在决赛材料包中单独构建。[下载当前参赛版 adaptive](https://github.com/linxiaohil/team097_final/releases/download/v1.0.0/team097_final-v1.0.0.zip)
+每个决赛标签的根目录都包含 `strategy.hpp`、`bot.json`、`CMakeLists.txt` 和该版 `README.md`，可在决赛材料包中单独构建。[v1.1.0 下载页](https://github.com/linxiaohil/team097_final/releases/tag/v1.1.0)
 
 | 决赛策略 | 对应初赛标签 | 迁移或派生关系 | 决赛发布标签 |
 | --- | --- | --- | --- |
@@ -27,6 +28,8 @@
 | [core](variants/core/README.md) | [strategy-v3](https://github.com/linxiaohil/team097/tree/strategy-v3) | 决赛新增，从决赛 v3 派生，比较争核、围地和截线的收益。 | [strategy-core](https://github.com/linxiaohil/team097_final/tree/strategy-core) |
 | [tempo](variants/tempo/README.md) | [strategy-v3](https://github.com/linxiaohil/team097/tree/strategy-v3) | 决赛新增，从决赛 v3 派生，将闭环固定成本从 38 降到 16。 | [strategy-tempo](https://github.com/linxiaohil/team097_final/tree/strategy-tempo) |
 | [adaptive](variants/adaptive/README.md) | [strategy-v3](https://github.com/linxiaohil/team097/tree/strategy-v3) | 决赛新增，由决赛 v3 经 core 派生。持核或临近终局时缩短收圈周期。 | [strategy-adaptive](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive) · [v1.0.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.0.0) |
+| [adaptive_exposure](variants/adaptive_exposure/README.md) | [v3](https://github.com/linxiaohil/team097/tree/strategy-v3)、[c12](https://github.com/linxiaohil/team097/tree/strategy-c12)、[b2](https://github.com/linxiaohil/team097/tree/strategy-b2) | 从决赛 adaptive 派生，结合 c12 四边搜索和 b2 暴露估价，增加收圈候选和迭代预算。 | [strategy-adaptive_exposure](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive_exposure) · [v1.1.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.1.0) |
+| [adaptive_exposure_fast](variants/adaptive_exposure_fast/README.md) | 同上 | 与 v1.1.0 相同的决策算法，使用较短的搜索截止和较低的迭代上限。 | [strategy-adaptive_exposure_fast](https://github.com/linxiaohil/team097_final/tree/strategy-adaptive_exposure_fast) |
 
 ## 决赛决策
 

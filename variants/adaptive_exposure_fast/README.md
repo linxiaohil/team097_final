@@ -6,15 +6,17 @@
 
 ## 来源与验证
 
-策略来源为与 adaptive_exposure 同源，包含决赛 adaptive、c12、b2 的策略。裁判与 SDK 由赛事材料包提供。策略只使用 C++ 标准库。[初赛仓库](https://github.com/linxiaohil/team097) · [决赛实验报告](https://github.com/linxiaohil/team097_final/tree/master/results/search-budget)
+本版从决赛 adaptive 派生，吸收初赛 c12、b2 迁移版的闭环与风险判断。裁判与 SDK 由赛事材料包提供。策略只使用 C++ 标准库。[初赛仓库](https://github.com/linxiaohil/team097) · [决赛实验报告](https://github.com/linxiaohil/team097_final/tree/master/results/search-budget)
 
-本版与冻结候选在相同的 51 张验收地图上直接换位对战，用于测量搜索预算的影响。
+本版与高预算版直接交手，换位对决 29 胜 22 负，六局整场 9 胜 8 负。对决赛 c12、adaptive 和 b2 的换位胜场分别为 33/51、32/51 和 32/51。上述三个对手的 306 局中，本方平均每回合往返 3.832 毫秒、最大 33.673 毫秒，双方零响应错误。
 
 ## 使用
 
-需要 Python 3.9+、CMake 3.16+ 和 C++17 编译器。Windows 使用 MinGW 时将 `g++` 和 `mingw32-make` 加入 PATH。开发仓库中的本版位于 `variants/adaptive_exposure_fast`，与 `src/planner.hpp` 一同构建。用四文件独立包时，将包中的文件放在材料包的 `bots/adaptive_exposure_fast/` 目录，再将下例中本方路径换成 `adaptive_exposure_fast`。
+解压后将 `bot.json`、`CMakeLists.txt`、`README.md` 和 `strategy.hpp` 放到决赛材料包的 `bots/adaptive_exposure_fast/`。发布头文件包含本版的完整实现，由材料包提供 `bot_sdk.hpp`。需要 Python 3.9+、CMake 3.16+ 和 C++17 工具链。Windows 使用 MinGW 时把 `g++` 和 `mingw32-make` 加入 PATH。[下载本版 ZIP](https://github.com/linxiaohil/team097_final/archive/refs/tags/strategy-adaptive_exposure_fast.zip)
+
+在材料包根目录对初赛 c12 换位试跑。开发仓库内的相同实现可用路径 `bots/team097_final/variants/adaptive_exposure_fast` 启动。
 
 ```powershell
-python -m engine bots/team097_final/variants/adaptive_exposure_fast bots/team097_final/variants/c12 --stage finals --seed 486202
-python -m engine bots/team097_final/variants/c12 bots/team097_final/variants/adaptive_exposure_fast --stage finals --seed 486202
+python -m engine adaptive_exposure_fast team097_c12 --stage finals --seed 107688
+python -m engine team097_c12 adaptive_exposure_fast --stage finals --seed 107688
 ```
