@@ -51,8 +51,8 @@
 
 ```powershell
 $seeds = (python -c "import random; print(*sorted(random.Random(971211).sample(range(100000,999999),57)[6:]))").Split(' ')
-python -B tools/matches.py --pair adaptive_exposure adaptive --pair adaptive_exposure c12 --pair adaptive_exposure adaptive_exposure_fast --pair adaptive_exposure team097_c12 --pair adaptive_exposure b2 --seeds $seeds --build-jobs 6 --jobs 3 --out .bench/repeat-high.jsonl
-python -B tools/matches.py --pair adaptive_exposure_fast adaptive --pair adaptive_exposure_fast c12 --pair adaptive_exposure_fast b2 --seeds $seeds --build-jobs 4 --jobs 3 --out .bench/repeat-low.jsonl
+python -B tools/matches.py --pair adaptive_exposure adaptive --pair adaptive_exposure c12 --pair adaptive_exposure adaptive_exposure_fast --pair adaptive_exposure team097_c12 --pair adaptive_exposure b2 --seeds $seeds --build-jobs 1 --jobs 3 --out .bench/repeat-high.jsonl
+python -B tools/matches.py --pair adaptive_exposure_fast adaptive --pair adaptive_exposure_fast c12 --pair adaptive_exposure_fast b2 --seeds $seeds --build-jobs 1 --jobs 3 --out .bench/repeat-low.jsonl
 python -B tools/standings.py results/search-budget/validation.jsonl --player adaptive_exposure
 python -B tools/standings.py results/search-budget/low_budget.jsonl --player adaptive_exposure_fast
 python -B tools/compare_budgets.py results/search-budget/validation.jsonl results/search-budget/low_budget.jsonl --high adaptive_exposure --low adaptive_exposure_fast --opponents adaptive c12 b2

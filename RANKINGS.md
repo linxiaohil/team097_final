@@ -56,6 +56,29 @@
 | `relay` `dd43a8b9` | `neural` `f68d40b0` | 9/12 | 5/6（83.3%） | 43.6%～97.0% | 2/2 | 17,078–6,648 | [ladder-challenger-2](results/championship/ladder-challenger-2.jsonl) |
 
 
+### 扩展轮 · 50 张预先冻结随机图
+
+三位基线和冻结候选两两交手。六对共用 [meridian 冻结种子清单](results/championship/meridian-50.jsonl.seeds.json)。每对 50 张地图、100 局同图换位。按种子升序每三张图组成一场六局制，共 16 场。余下两张图计入地图与单局统计。每名策略在全循环的统计分母为 48 场六局制、150 张换位地图和 300 局。全循环按六局胜数、换位地图胜数、单局胜数、正常局净分排序。相同排名键并列。地图胜率区间按单张地图计算。
+
+#### `meridian` `6bfb97ad` 所在循环
+
+| 名次 | 策略构建 | 六局胜场 | 换位地图胜场 | 单局胜场 | 正常局总得分 | 正常局净分 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | `meridian` `6bfb97ad` | 46/48 | 129/150 | 245/300 | 446,531 | +271,584 |
+| 2 | `anneal` `779bebf3` | 20/48 | 62/150 | 120/300 | 263,282 | -83,526 |
+| 3 | `adaptive_exposure` `feb37389` | 16/48 | 52/150 | 113/300 | 257,012 | -99,542 |
+| 4 | `neural` `f68d40b0` | 14/48 | 57/150 | 122/300 | 262,522 | -88,516 |
+
+| 统计一方 | 对手 | 单局胜场 | 换位地图胜场 | 地图胜率 95% 区间 | 六局胜场 | 正常局总比分 | 记录 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `adaptive_exposure` `feb37389` | `anneal` `779bebf3` | 53/100 | 25/50（50.0%） | 36.6%～63.4% | 7/16 | 102,131–98,554 | [meridian-ladder-anchors-50](results/championship/meridian-ladder-anchors-50.jsonl) |
+| `meridian` `6bfb97ad` | `adaptive_exposure` `feb37389` | 87/100 | 47/50（94.0%） | 83.8%～97.9% | 16/16 | 158,337–49,821 | [meridian-50](results/championship/meridian-50.jsonl) |
+| `adaptive_exposure` `feb37389` | `neural` `f68d40b0` | 47/100 | 24/50（48.0%） | 34.8%～61.5% | 9/16 | 105,060–99,663 | [meridian-ladder-anchors-50](results/championship/meridian-ladder-anchors-50.jsonl) |
+| `meridian` `6bfb97ad` | `anneal` `779bebf3` | 80/100 | 40/50（80.0%） | 67.0%～88.8% | 15/16 | 146,140–60,804 | [meridian-50](results/championship/meridian-50.jsonl) |
+| `anneal` `779bebf3` | `neural` `f68d40b0` | 53/100 | 27/50（54.0%） | 40.4%～67.0% | 10/16 | 103,924–98,537 | [meridian-ladder-anchors-50](results/championship/meridian-ladder-anchors-50.jsonl) |
+| `meridian` `6bfb97ad` | `neural` `f68d40b0` | 78/100 | 42/50（84.0%） | 71.5%～91.7% | 15/16 | 142,054–64,322 | [meridian-50](results/championship/meridian-50.jsonl) |
+
+
 ## 三对手 80% 门槛验收
 
 ### 第一轮 · 51 张预留图
@@ -88,11 +111,11 @@
 尚未达到三个对手各超过 80% 的门槛。
 
 
-### 扩展验收 · 200 张预先冻结随机图
+### 扩展验收 · comet · 200 张预先冻结随机图
 
-每个候选对三个固定构建分别进行 200 张地图、400 局同图换位。每名对手均须至少赢 321/400 单局和 161/200 张换位地图，两项实测胜率均严格超过 80%。六局制只统计每三张图组成的 66 场，剩余两张计入单局与地图统计。区间为按地图计算的 Wilson 95% 区间。
+对三个固定构建分别进行 200 张地图、400 局同图换位。每名对手均须至少赢 321/400 单局和 161/200 张换位地图，两项实测胜率均严格超过 80%。六局制只统计每三张图组成的 66 场，剩余两张计入单局与地图统计。区间为按地图计算的 Wilson 95% 区间。
 
-冻结种子清单为 [comet](results/championship/comet-200.jsonl.seeds.json)。
+[冻结种子清单](results/championship/comet-200.jsonl.seeds.json)
 
 #### `comet` `a3cb64a0`
 
@@ -101,6 +124,23 @@
 | `comet` `a3cb64a0` | `adaptive_exposure` `feb37389` | 316/400 | 178/200（89.0%） | 83.9%～92.6% | 66/66 | 579,737–243,405 | [comet-200](results/championship/comet-200.jsonl) |
 | `comet` `a3cb64a0` | `anneal` `779bebf3` | 317/400 | 170/200（85.0%） | 79.4%～89.3% | 62/66 | 571,545–256,036 | [comet-200](results/championship/comet-200.jsonl) |
 | `comet` `a3cb64a0` | `neural` `f68d40b0` | 316/400 | 173/200（86.5%） | 81.1%～90.5% | 62/66 | 581,117–245,985 | [comet-200](results/championship/comet-200.jsonl) |
+
+尚未达到三个对手各超过 80% 的门槛。
+
+
+### 扩展验收 · meridian · 50 张预先冻结随机图
+
+对三个固定构建分别进行 50 张地图、100 局同图换位。每名对手均须至少赢 81/100 单局和 41/50 张换位地图，两项实测胜率均严格超过 80%。六局制只统计每三张图组成的 16 场，剩余两张计入单局与地图统计。区间为按地图计算的 Wilson 95% 区间。
+
+[冻结种子清单](results/championship/meridian-50.jsonl.seeds.json)
+
+#### `meridian` `6bfb97ad`
+
+| 统计一方 | 对手 | 单局胜场 | 换位地图胜场 | 地图胜率 95% 区间 | 六局胜场 | 正常局总比分 | 记录 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `meridian` `6bfb97ad` | `adaptive_exposure` `feb37389` | 87/100 | 47/50（94.0%） | 83.8%～97.9% | 16/16 | 158,337–49,821 | [meridian-50](results/championship/meridian-50.jsonl) |
+| `meridian` `6bfb97ad` | `anneal` `779bebf3` | 80/100 | 40/50（80.0%） | 67.0%～88.8% | 15/16 | 146,140–60,804 | [meridian-50](results/championship/meridian-50.jsonl) |
+| `meridian` `6bfb97ad` | `neural` `f68d40b0` | 78/100 | 42/50（84.0%） | 71.5%～91.7% | 15/16 | 142,054–64,322 | [meridian-50](results/championship/meridian-50.jsonl) |
 
 尚未达到三个对手各超过 80% 的门槛。
 

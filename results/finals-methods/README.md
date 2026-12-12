@@ -59,9 +59,9 @@
 
 ```powershell
 $seeds = (python -c "import random; print(*sorted(random.Random(921208).sample(range(1100000,9900000),57)[6:]))").Split(' ')
-python -B tools/matches.py --pair anneal adaptive_exposure --pair anneal c12 --pair anneal b2 --seeds $seeds --build-jobs 6 --jobs 6 --out .bench/repeat-anneal.jsonl
-python -B tools/matches.py --pair neural adaptive_exposure --pair neural c12 --pair neural b2 --seeds $seeds --build-jobs 6 --jobs 6 --out .bench/repeat-neural.jsonl
-python -B tools/matches.py --pair anneal random90 --seeds $seeds --build-jobs 6 --jobs 6 --out .bench/repeat-ablation.jsonl
+python -B tools/matches.py --pair anneal adaptive_exposure --pair anneal c12 --pair anneal b2 --seeds $seeds --build-jobs 1 --jobs 3 --out .bench/repeat-anneal.jsonl
+python -B tools/matches.py --pair neural adaptive_exposure --pair neural c12 --pair neural b2 --seeds $seeds --build-jobs 1 --jobs 3 --out .bench/repeat-neural.jsonl
+python -B tools/matches.py --pair anneal random90 --seeds $seeds --build-jobs 1 --jobs 3 --out .bench/repeat-ablation.jsonl
 python -B tools/standings.py results/finals-methods/validation.jsonl --player anneal
 python -B tools/standings.py results/finals-methods/neural-validation.jsonl --player neural
 python -B tools/standings.py results/finals-methods/baseline-validation.jsonl --player adaptive_exposure

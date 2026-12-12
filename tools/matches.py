@@ -143,18 +143,22 @@ def pending_jobs(path, jobs, builds, map_sha256=None):
     return [job for job in jobs if (tuple(job[0]), job[1]) not in done]
 
 
+DEFAULT_MAP_COUNT = 50
+MAX_JOBS = 3
+
+
 def random_map_seeds(output, resume):
     manifest = output.with_suffix(output.suffix + '.seeds.json')
     if resume and manifest.exists():
         seeds = json.loads(manifest.read_text(encoding='utf-8'))
-        if (not isinstance(seeds, list) or len(seeds) != 200
+        if (not isinstance(seeds, list) or not seeds
                 or not all(type(seed) is int and 0 <= seed < 2**31 for seed in seeds)
-                or len(set(seeds)) != 200):
-            raise ValueError(f'Invalid 200-map schedule in {manifest}')
+                or len(set(seeds)) != len(seeds)):
+            raise ValueError(f'Invalid seed schedule in {manifest}')
         return seeds
     if output.exists():
         raise ValueError(f'Existing results at {output}; use their original seed schedule to resume')
-    seeds = secrets.SystemRandom().sample(range(2**31), 200)
+    seeds = secrets.SystemRandom().sample(range(2**31), DEFAULT_MAP_COUNT)
     manifest.parent.mkdir(parents=True, exist_ok=True)
     with manifest.open('x', encoding='utf-8') as stream:
         json.dump(seeds, stream)
@@ -165,12 +169,12 @@ def random_map_seeds(output, resume):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pair', nargs=2, action='append', required=True, metavar=('A', 'B'))
-    parser.add_argument('--seeds', nargs='+', type=int, help='Explicit seeds for replaying a schedule; default: 200 distinct random maps')
+    parser.add_argument('--seeds', nargs='+', type=int, help=f'Explicit seeds for replaying a schedule; default: {DEFAULT_MAP_COUNT} distinct random maps')
     parser.add_argument('--map-file', type=Path, help='Use one official finals JSON map for all games and both seats')
-    parser.add_argument('--jobs', type=int, choices=range(1, 6), default=5,
-                        help='Concurrent matches, at most five')
-    parser.add_argument('--build-jobs', type=int, choices=range(1, 6), default=1,
-                        help='Precompile bots sequentially by default; up to five single-job builds')
+    parser.add_argument('--jobs', type=int, choices=range(1, MAX_JOBS + 1), default=1,
+                        help='Concurrent matches, one by default and at most three')
+    parser.add_argument('--build-jobs', type=int, choices=range(1, MAX_JOBS + 1), default=1,
+                        help='Precompile bots sequentially by default; up to three single-job builds')
     parser.add_argument('--out', type=Path, required=True, help='New JSON Lines file')
     parser.add_argument('--resume', action='store_true', help='Keep completed seats for the same builds and schedule')
     parser.add_argument('--replays', type=Path, help='Also save and independently verify each replay')

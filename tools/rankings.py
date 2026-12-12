@@ -22,12 +22,13 @@ BUDGET_SEEDS = Random(971211).sample(range(100_000, 999_999), 57)
 METHOD_SEEDS = Random(921208).sample(range(1_100_000, 9_900_000), 57)
 METHOD_ANCHORS = ('adaptive_exposure', 'c12', 'b2')
 CHAMPIONSHIP_ANCHORS = ('anneal', 'neural', 'adaptive_exposure')
-CHAMPIONSHIP_200_ANCHORS = {
+EXTENDED_ANCHORS = {
     'anneal': '779bebf344c16cb0',
     'neural': 'f68d40b0b384e73a',
     'adaptive_exposure': 'feb373899b530aed',
 }
-CHAMPIONSHIP_200_CANDIDATES = {'comet': 'a3cb64a06b645a60'}
+COMET_BUILD = 'a3cb64a06b645a60'
+MERIDIAN_BUILD = '6bfb97ad1481c920'
 CHAMPIONSHIP_LADDER_SEEDS = range(67_203_141, 67_203_147)
 CHAMPIONSHIP_VALIDATION_SEEDS = Random(34211127).sample(range(30_000_000, 67_000_000), 51)
 SECOND_VALIDATION_SEEDS = Random(73221690).sample(range(81_000_000, 90_000_000), 51)
@@ -182,11 +183,12 @@ CHAMPIONSHIP_MATCH_HEADER = [
 ]
 
 
-def championship_ladder(anchors, challengers, pending, label):
+def championship_ladder(anchors, challengers, pending, label, *,
+                        schedule='每对使用种子 67203141～67203146，同图换位共 12 局，分为两场六局制。'):
     lines = [
         f'### {label}', '',
-        '三位基线和冻结候选两两交手。每对使用种子 67203141～67203146，'
-        '同图换位共 12 局，分为两场六局制。全循环按六局胜数、换位地图胜数、单局胜数、正常局净分排序。'
+        '三位基线和冻结候选两两交手。' + schedule +
+        '全循环按六局胜数、换位地图胜数、单局胜数、正常局净分排序。'
         '相同排名键并列。地图胜率区间按单张地图计算。', '',
     ]
     if pending:
@@ -276,73 +278,77 @@ def championship_validation(series, pending, label):
     return lines
 
 
-def championship_200_results():
+def read_frozen_seeds(path, count):
+    manifest = path.with_suffix('.jsonl.seeds.json')
+    if not manifest.is_file():
+        raise ValueError(f'{path}: missing frozen seed schedule')
+    seeds = json.loads(manifest.read_text(encoding='utf-8'))
+    if (not isinstance(seeds, list) or len(seeds) != count
+            or any(type(seed) is not int or not 0 <= seed < 2**31 for seed in seeds)
+            or len(set(seeds)) != count):
+        raise ValueError(f'{manifest}: expected {count} distinct random seeds')
+    return set(seeds), manifest
+
+
+def extended_results(challenger, count):
     directory = RESULTS / 'championship'
-    schedules = {
-        path.name.removesuffix('.seeds.json') for path in directory.glob('*-200.jsonl.seeds.json')
+    path = directory / f'{challenger.name}-{count}.jsonl'
+    if not path.exists() and not path.with_suffix('.jsonl.seeds.json').exists():
+        return [], None
+    seeds, manifest = read_frozen_seeds(path, count)
+    frozen = {
+        tuple(sorted((challenger, Build(anchor, digest))))
+        for anchor, digest in EXTENDED_ANCHORS.items()
     }
-    records = {path.name for path in directory.glob('*-200.jsonl')}
-    groups = []
-    pending = 0
-    manifest_links = []
-    for filename in sorted(schedules | records):
-        path = directory / filename
-        manifest = path.with_suffix('.jsonl.seeds.json')
-        if not manifest.is_file():
-            raise ValueError(f'{path}: missing frozen seed schedule')
-        seeds = json.loads(manifest.read_text(encoding='utf-8'))
-        if (not isinstance(seeds, list) or len(seeds) != 200
-                or any(type(seed) is not int or not 0 <= seed < 2**31 for seed in seeds)
-                or len(set(seeds)) != 200):
-            raise ValueError(f'{manifest}: expected 200 distinct random seeds')
-        name = path.stem.removesuffix('-200')
-        if name not in CHAMPIONSHIP_200_CANDIDATES:
-            raise ValueError(f'{path}: challenger build has not been frozen for this schedule')
-        challenger = Build(name, CHAMPIONSHIP_200_CANDIDATES[name])
-        frozen = {
-            tuple(sorted((challenger, Build(anchor, digest))))
-            for anchor, digest in CHAMPIONSHIP_200_ANCHORS.items()
-        }
-        complete, _ = read_series(path, set(seeds), frozen=frozen)
-        groups.extend(complete)
-        pending += len(frozen) - len(complete)
-        manifest_links.append(f'[{name}]({manifest.relative_to(ROOT).as_posix()})')
-    return groups, pending, manifest_links
+    groups, _ = read_series(path, seeds, frozen=frozen)
+    return groups, manifest
 
 
-def championship_200_validation():
-    series, pending, manifest_links = championship_200_results()
+def meridian_50_ladder(challengers, manifest):
+    if manifest is None:
+        return []
+    seeds, _ = read_frozen_seeds(RESULTS / 'championship' / 'meridian-50.jsonl', 50)
+    frozen = set(combinations(sorted(Build(name, digest)
+                                     for name, digest in EXTENDED_ANCHORS.items()), 2))
+    anchors, _ = read_series(RESULTS / 'championship' / 'meridian-ladder-anchors-50.jsonl',
+                             seeds, frozen=frozen)
+    return championship_ladder(
+        anchors, challengers, 6 - len(anchors) - len(challengers), '扩展轮 · 50 张预先冻结随机图',
+        schedule=f'六对共用 [meridian 冻结种子清单]({manifest.relative_to(ROOT).as_posix()})。'
+        '每对 50 张地图、100 局同图换位。按种子升序每三张图组成一场六局制，共 16 场。'
+        '余下两张图计入地图与单局统计。每名策略在全循环的统计分母为 48 场六局制、150 张换位地图和 300 局。'
+    )
+
+
+def extended_validation(challenger, count, series, manifest):
+    if manifest is None:
+        return []
+    single_goal, map_goal = 8 * count // 5 + 1, 4 * count // 5 + 1
     lines = [
-        '### 扩展验收 · 200 张预先冻结随机图', '',
-        '每个候选对三个固定构建分别进行 200 张地图、400 局同图换位。'
-        '每名对手均须至少赢 321/400 单局和 161/200 张换位地图，两项实测胜率均严格超过 80%。'
-        '六局制只统计每三张图组成的 66 场，剩余两张计入单局与地图统计。'
+        f'### 扩展验收 · {challenger.name} · {count} 张预先冻结随机图', '',
+        f'对三个固定构建分别进行 {count} 张地图、{2 * count} 局同图换位。'
+        f'每名对手均须至少赢 {single_goal}/{2 * count} 单局和 {map_goal}/{count} 张换位地图，'
+        '两项实测胜率均严格超过 80%。'
+        f'六局制只统计每三张图组成的 {count // 3} 场，剩余两张计入单局与地图统计。'
         '区间为按地图计算的 Wilson 95% 区间。', '',
+        f'[冻结种子清单]({manifest.relative_to(ROOT).as_posix()})', '',
     ]
-    if manifest_links:
-        lines += ['冻结种子清单为 ' + '、'.join(manifest_links) + '。', '']
+    pending = len(EXTENDED_ANCHORS) - len(series)
     if pending:
         lines += [f'另有 {pending} 组对阵尚未完成全部同图换位。', '']
-    by_candidate = defaultdict(list)
+    if not series:
+        return lines + ['暂无完整验收对阵。']
+    lines += [f'#### {challenger.label}', '', *CHAMPIONSHIP_MATCH_HEADER]
     for group in series:
-        player, opponent = group.sides
-        if player.name in CHAMPIONSHIP_200_ANCHORS:
-            player, opponent = opponent, player
-        by_candidate[player].append((opponent, group))
-    if not by_candidate:
-        return lines + ['暂无完整的 200 图验收对阵。']
-    for player, matchups in sorted(by_candidate.items()):
-        lines += [f'#### {player.label}', '', *CHAMPIONSHIP_MATCH_HEADER]
-        for opponent, group in sorted(matchups, key=lambda item: item[0]):
-            lines.append(championship_match_row(group, player, opponent))
-        if len(matchups) < len(CHAMPIONSHIP_200_ANCHORS):
-            status = '等待三个对手完成全部换位结果。'
-        else:
-            totals = [group.totals(player) for _, group in matchups]
-            passed = all(singles['win'] >= 321 and maps['win'] >= 161 for singles, maps, _ in totals)
-            status = '三个对手均超过 80% 门槛。' if passed else '尚未达到三个对手各超过 80% 的门槛。'
-        lines += ['', status, '']
-    return lines
+        opponent = next(build for build in group.sides if build != challenger)
+        lines.append(championship_match_row(group, challenger, opponent))
+    if pending:
+        status = '等待三个对手完成全部换位结果。'
+    else:
+        totals = [group.totals(challenger) for group in series]
+        passed = all(singles['win'] >= single_goal and maps['win'] >= map_goal for singles, maps, _ in totals)
+        status = '三个对手均超过 80% 门槛。' if passed else '尚未达到三个对手各超过 80% 的门槛。'
+    return lines + ['', status, '']
 
 
 def render():
@@ -355,6 +361,10 @@ def render():
         ('championship/ladder-challenger-2.jsonl', CHAMPIONSHIP_LADDER_SEEDS),
     ])
     second, second_pending = collect([('championship/validation-2.jsonl', SECOND_VALIDATION_SEEDS)])
+    comet = Build('comet', COMET_BUILD)
+    meridian = Build('meridian', MERIDIAN_BUILD)
+    comet_series, comet_manifest = extended_results(comet, 200)
+    meridian_series, meridian_manifest = extended_results(meridian, 50)
     early = [
         ('migration.jsonl', range(401, 404)), ('league.jsonl', range(401, 404)),
         ('tuning.jsonl', range(510, 513)), ('refinement.jsonl', range(620, 623)),
@@ -408,13 +418,17 @@ def render():
         '',
         *championship_ladder(ladder_anchors, ladder_second, ladder_anchors_pending + ladder_second_pending, '第二轮'),
         '',
+        *meridian_50_ladder(meridian_series, meridian_manifest),
+        '',
         '## 三对手 80% 门槛验收',
         '',
         *championship_validation(championship, championship_pending, '第一轮 · 51 张预留图'),
         '',
         *championship_validation(second, second_pending, '第二轮 · 另一批 51 张预留图'),
         '',
-        *championship_200_validation(),
+        *extended_validation(comet, 200, comet_series, comet_manifest),
+        '',
+        *extended_validation(meridian, 50, meridian_series, meridian_manifest),
         '',
         '## 新策略独立验收',
         '',

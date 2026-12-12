@@ -30,5 +30,5 @@
 
 ```powershell
 $seeds = (python -c "import random; print(*random.Random(34211127).sample(range(30000000,67000000),51))").Split(' ')
-python -B bots/team097_final/tools/matches.py --pair expedition anneal --pair expedition neural --pair expedition adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 5 --out bots/team097_final/.bench/expedition-repeat.jsonl
+python -B bots/team097_final/tools/matches.py --pair expedition anneal --pair expedition neural --pair expedition adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 3 --out bots/team097_final/.bench/expedition-repeat.jsonl
 ```

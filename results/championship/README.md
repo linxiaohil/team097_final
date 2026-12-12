@@ -51,7 +51,7 @@ expedition 的最弱对阵为 12/16，赢得复赛。冻结后的六图循环中
 ```powershell
 $seeds = (python -c "import random; print(*random.Random(34211127).sample(range(30000000,67000000),51))").Split(' ')
 $bot = 'expedition'
-python -B tools/matches.py --pair $bot anneal --pair $bot neural --pair $bot adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 5 --out .bench/repeat-championship.jsonl
+python -B tools/matches.py --pair $bot anneal --pair $bot neural --pair $bot adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 3 --out .bench/repeat-championship.jsonl
 ```
 
 ## 第二轮筛选与复赛
@@ -86,7 +86,7 @@ relay 的最弱单局胜场由同批 expedition 的 9/14 提升至 10/14。relay
 
 ```powershell
 $seeds = (python -c "from random import Random; print(*Random(73221690).sample(range(81000000,90000000),51))").Split(' ')
-python -B tools/matches.py --pair relay anneal --pair relay neural --pair relay adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 5 --out .bench/repeat-relay-validation.jsonl
+python -B tools/matches.py --pair relay anneal --pair relay neural --pair relay adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 3 --out .bench/repeat-relay-validation.jsonl
 ```
 
 ## 第三轮 200 图扩展验收
@@ -116,5 +116,38 @@ comet 从 relay 派生，将争核拆为拾取前和持核返程两段。拾取�
 
 ```powershell
 $seeds = Get-Content -Raw results/championship/comet-200.jsonl.seeds.json | ConvertFrom-Json
-python -B tools/matches.py --pair comet anneal --pair comet neural --pair comet adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 5 --out .bench/repeat-comet-200.jsonl
+python -B tools/matches.py --pair comet anneal --pair comet neural --pair comet adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 3 --out .bench/repeat-comet-200.jsonl
+```
+
+## 第四轮 meridian 50 图验收与四强循环
+
+meridian 以 comet 为基础，在闭合估值中扣除轮廓被截时可能送出的动态赏金和失去的持核时间。起圈、已规划路线、退火与常规闭合统一使用这项估值。持核且轮廓受威胁，或领先时较长轮廓受威胁，会按现有安全约束优先寻找提前闭合的路线。[meridian 冻结源码及失利诊断](https://github.com/linxiaohil/team097_final/tree/6b1118f/meridian)
+
+本轮复用原 meridian 200 图赛程冻结清单中的前 50 张，沿用已经完成的 300 局，未重新抽样。本地原始档案保留 672 局，其中其余 372 局未纳入本轮。每对在同一地图和晶核种子下交换座位，打 100 局。每个对手须同时赢至少 81/100 单局、41/50 张换位地图，才达到两项实测胜率均严格超过 80% 的门槛。[冻结种子](meridian-50.jsonl.seeds.json) · [验收逐局记录](meridian-50.jsonl)
+
+三个基线也在同一批种子上两两对战。六个对阵共 600 局，排名依次为 meridian、anneal、adaptive_exposure、neural，六局制胜场分别为 46/48、20/48、16/48、14/48。每对按种子升序每三张图组成一场六局制，共 16 场，余下两张图计入地图与单局统计。原 meridian 200 图队列已中止。[基线逐局记录](meridian-ladder-anchors-50.jsonl) · [四强循环榜](../../RANKINGS.md)
+
+| 对手 | meridian 座位 0 | meridian 座位 1 | 单局 | 换位地图 | 地图 Wilson 95% 区间 | 六局制 | 距门槛 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| anneal | 37/50 | 43/50 | 80/100 | 40/50 | 67.0%～88.8% | 15/16 | 单局和地图各差 1 胜 |
+| neural | 39/50 | 39/50 | 78/100 | 42/50 | 71.5%～91.7% | 15/16 | 单局差 3 胜 |
+| adaptive_exposure | 46/50 | 41/50 | 87/100 | 47/50 | 83.8%～97.9% | 16/16 | 两项均达标 |
+
+300 局全部完成 600 回合，双方各座位均零响应错误，且没有达到 100 毫秒的响应。下表按 meridian 的出生座位分别汇总，耗时为裁判记录的请求往返时间，单位为毫秒。
+
+| 对手 | meridian 座位 | meridian 平均 / 最大 | 对手平均 / 最大 |
+| --- | ---: | ---: | ---: |
+| anneal | 0 | 9.543 / 46.059 | 11.813 / 64.077 |
+| anneal | 1 | 9.235 / 41.505 | 12.152 / 58.719 |
+| neural | 0 | 9.223 / 44.469 | 5.990 / 35.212 |
+| neural | 1 | 8.918 / 42.160 | 6.270 / 36.485 |
+| adaptive_exposure | 0 | 9.507 / 43.735 | 5.976 / 38.809 |
+| adaptive_exposure | 1 | 8.954 / 50.501 | 6.185 / 35.946 |
+
+复现时使用冻结的四文件，将策略放在 `.bench/candidates/meridian`，在决赛仓库根目录运行下列命令。
+
+```powershell
+$seeds = Get-Content -Raw results/championship/meridian-50.jsonl.seeds.json | ConvertFrom-Json
+python -B tools/matches.py --pair meridian anneal --pair meridian neural --pair meridian adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 3 --out .bench/repeat-meridian-50.jsonl
+python -B tools/matches.py --pair anneal neural --pair anneal adaptive_exposure --pair neural adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 3 --out .bench/repeat-meridian-ladder-anchors-50.jsonl
 ```
