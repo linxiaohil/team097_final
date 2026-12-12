@@ -16,7 +16,7 @@ RANKINGS = ROOT / 'RANKINGS.md'
 PUBLISHED = (
     'adaptive', 'adaptive_exposure', 'adaptive_exposure_fast', 'b2', 'c12',
     'core', 'tempo', 'v2', 'v3', 'anneal', 'neural', 'expedition',
-    'relay', 'comet', 'meridian', 'equinox', 'confluence',
+    'relay', 'comet', 'meridian', 'equinox', 'confluence', 'confluence_v2',
 )
 SUBMISSION = {'ec188d5cae6244d9': 'adaptive'}
 BUDGET_SEEDS = Random(971211).sample(range(100_000, 999_999), 57)
@@ -361,21 +361,22 @@ def extended_validation(challenger, count, series, manifest):
 
 
 def confluence_results():
-    path = RESULTS / 'fusion' / 'confluence-40.jsonl'
-    seeds, _ = read_frozen_seeds(path, 40)
-    candidate = Build('confluence', 'df592507597d4d3a')
+    directory = RESULTS / 'fusion'
+    seeds, _ = read_frozen_seeds(directory / 'confluence-40.jsonl', 40)
     opponents = [Build(name, TOP_SIX_BUILDS[name]) for name in ('relay', 'meridian', 'comet')]
-    frozen = {tuple(sorted((candidate, opponent))) for opponent in opponents}
-    groups, _ = read_series(path, seeds, frozen=frozen)
+    candidates = [Build('confluence', 'df592507597d4d3a'), Build('confluence_v2', 'f2be2e9804f0af9a')]
     lines = ['## 合流对六强赛前三名', '',
-             '在 40 张新图上与 relay、meridian、comet 分别换位打 80 局。'
-             '每对按种子升序每三图结算一场六局制，余下一图计入单局和换位成绩。', '']
-    if len(groups) != len(frozen):
-        return lines + ['赛程尚未完成。', '']
-    by_opponent = {next(side for side in group.sides if side != candidate): group for group in groups}
-    return lines + CHAMPIONSHIP_MATCH_HEADER + [
-        championship_match_row(by_opponent[opponent], candidate, opponent) for opponent in opponents
-    ] + ['']
+             '各版使用同一批 40 张地图、相同晶核种子和座位，与三名对手各打 80 局。'
+             '按种子升序每三图结算一场六局制，余下一图计入单局和换位成绩。'
+             '后续迭代复用开发地图。[迭代分析](results/fusion/README.md)', '', *CHAMPIONSHIP_MATCH_HEADER]
+    for candidate in candidates:
+        frozen = {tuple(sorted((candidate, opponent))) for opponent in opponents}
+        groups, _ = read_series(directory / f'{candidate.name}-40.jsonl', seeds, frozen=frozen)
+        if len(groups) != len(frozen):
+            raise ValueError(f'{candidate.name}: missing scheduled games')
+        by_opponent = {next(side for side in group.sides if side != candidate): group for group in groups}
+        lines.extend(championship_match_row(by_opponent[other], candidate, other) for other in opponents)
+    return lines + ['']
 
 
 def top_six_league():

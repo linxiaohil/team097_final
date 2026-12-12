@@ -15,6 +15,8 @@
 
 合流候选 **confluence** 单独对阵上表循环前三名，在另一批 40 张图上赢 relay 41/80、meridian 36/80、comet 35/80。完整六强排名采用上表的共同赛程。[下载 confluence ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence/team097_final-strategy-confluence.zip) · [策略说明](variants/confluence/README.md) · [逐局结果](results/fusion/confluence-40.jsonl)
 
+**合流二版 confluence_v2** 扩大普通围地搜索预算。在与一版相同的 40 张开发图上，对 relay 赢 45/80（56.25%）、meridian 39/80（48.75%）、comet 44/80（55.00%），合计 128/240（53.33%）。三图六局制分别赢 7/13、5/13、7/13。[下载二版 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v2/team097_final-strategy-confluence_v2.zip) · [策略说明](variants/confluence_v2/README.md) · [同图迭代报告](results/fusion/README.md)
+
 **当前默认参赛版为 v1.3.0 `expedition`。** 它从决赛 anneal 派生，按终局净分调整夺地价值，并跨回合保存、复核争核和闭合路线。六图四强循环位列第一。51 张预留地图独立验收中，对 anneal、neural 和 adaptive_exposure 的单局胜率分别为 **81.4%、70.6%、72.5%**，换位地图胜率分别为 **94.1%、82.4%、76.5%**。三个对手的单局与换位胜率同时超过 80% 的目标尚未达成。[四文件提交包](https://github.com/linxiaohil/team097_final/releases/download/v1.3.0/team097_final-v1.3.0.zip) · [对战排名](RANKINGS.md) · [迭代报告](results/championship/README.md)
 
 ## 决赛版本记录
@@ -25,6 +27,7 @@
 
 | 日期 | 版本或阶段 | 更新内容 | 对应提交 |
 | --- | --- | --- | --- |
+| 2026-12-12 | [合流二版](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v2) | 从决赛 confluence 派生，扩大闭环精算、局部改进及退火预算。同图换位比一版多赢 16 局。 | [冻结策略 2a9dfd6](https://github.com/linxiaohil/team097_final/commit/2a9dfd6) |
 | 2026-12-12 | [v1.3.0 路线复核与净分估价](https://github.com/linxiaohil/team097_final/releases/tag/v1.3.0) | 发布 expedition。8 图复赛以最弱对阵单局胜率胜出，另在 6 图四强循环与 51 图独立验收中核对。 | [试验冻结 8fd3ecf](https://github.com/linxiaohil/team097_final/commit/8fd3ecf) · [发布快照](https://github.com/linxiaohil/team097_final/tree/v1.3.0) |
 | 2026-12-12 | [v1.2.0 退火与方向预测](https://github.com/linxiaohil/team097_final/releases/tag/v1.2.0) | 加入退火、神经网络、赏金战术及 Python 独立重写。51 图确认两名候选，选择 anneal。编译与对局各限 6，支持按座位恢复测试。 | [冻结策略 92ee3d9](https://github.com/linxiaohil/team097_final/commit/92ee3d922109d3aae4ba762c62ced8b6526b0bae) · [发布快照](https://github.com/linxiaohil/team097_final/tree/v1.2.0) |
 | 2026-12-12 | [v1.1.0 搜索预算](https://github.com/linxiaohil/team097_final/releases/tag/v1.1.0) | 默认提交改为 adaptive_exposure，另存低预算版。完成 6 张开发图和 51 张预留图的换位对照，清理四个开发候选目录。 | [冻结策略 f37d342](https://github.com/linxiaohil/team097_final/commit/f37d3422c8b865e3c84783cd2c3238e02ab7756f) · [发布快照](https://github.com/linxiaohil/team097_final/tree/v1.1.0) |
@@ -38,6 +41,7 @@
 
 | Release | 策略说明 | 变更或来源 | 下载 |
 | --- | --- | --- | --- |
+| [strategy-confluence_v2](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v2)（预发布） | [confluence_v2](variants/confluence_v2/README.md) | 合流的围地搜索预算实验，对 relay、meridian、comet 共赢 128/240 局。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v2/team097_final-strategy-confluence_v2.zip) |
 | [strategy-confluence](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence)（预发布） | [confluence](variants/confluence/README.md) | 结合 relay 的顺路拾核、comet 的双步返程与 meridian 的受威胁闭合。对六强赛前三名分别赢 41、36、35 局，每组 80 局。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence/team097_final-strategy-confluence.zip) |
 | [strategy-relay](https://github.com/linxiaohil/team097_final/releases/tag/strategy-relay)（预发布） | [relay](variants/relay/README.md) | 为沿途拾核后的剩余回合估价。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-relay/team097_final-strategy-relay.zip) |
 | [strategy-comet](https://github.com/linxiaohil/team097_final/releases/tag/strategy-comet)（预发布） | [comet](variants/comet/README.md) | 分两段搜索拾核路径与持核返程。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-comet/team097_final-strategy-comet.zip) |

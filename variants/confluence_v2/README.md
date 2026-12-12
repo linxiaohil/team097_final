@@ -32,6 +32,14 @@ $seeds = Get-Content -Raw results/fusion/confluence-40.jsonl.seeds.json | Conver
 python -B tools/matches.py --pair confluence_v2 relay --pair confluence_v2 meridian --pair confluence_v2 comet --seeds $seeds --build-jobs 1 --jobs 1 --out .bench/repeat-confluence-v2-40.jsonl --resume
 ```
 
-## 实验状态
+## 40 图实测
 
-当前参数已确定，成绩待实测。上述 40 图属于与父版本配对比较的开发样本，独立验证需要另取种子。
+构建 `f2be2e9804f0af9a` 在与一版相同的 40 张地图上完成 240 局。每组三图六局，按种子升序组成 13 场，剩余一图计入单局和换位结果。
+
+| 对手 | 单局胜场 | 胜率 | 换位胜图 | 六局制胜场 |
+| --- | ---: | ---: | ---: | ---: |
+| relay | 45/80 | 56.25% | 27/40 | 7/13 |
+| meridian | 39/80 | 48.75% | 18/40 | 5/13 |
+| comet | 44/80 | 55.00% | 24/40 | 7/13 |
+
+合计 128/240，比一版多赢 16 局。对 comet 的单局净分从 −15,150 提至 +6,900，对 meridian 的六局制仍少赢一场。每组平均响应 9.87 至 9.93 ms，完整赛程的最高响应 41.488 ms，双方零错误。迭代使用的 40 张随机图是开发样本，手绘决赛图上的胜率仍待验证。[逐局结果和版本对照](https://github.com/linxiaohil/team097_final/tree/main/results/fusion)
