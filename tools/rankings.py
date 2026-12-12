@@ -17,6 +17,7 @@ PUBLISHED = (
     'adaptive', 'adaptive_exposure', 'adaptive_exposure_fast', 'b2', 'c12',
     'core', 'tempo', 'v2', 'v3', 'anneal', 'neural', 'expedition',
     'relay', 'comet', 'meridian', 'equinox', 'confluence', 'confluence_v2', 'confluence_v3',
+    'relay_recall',
 )
 SUBMISSION = {'ec188d5cae6244d9': 'adaptive'}
 BUDGET_SEEDS = Random(971211).sample(range(100_000, 999_999), 57)
@@ -592,6 +593,9 @@ def render():
         *top_six_league(),
         *confluence_results(),
         *handdrawn_league(),
+        '## relay 持核防守试验', '',
+        '两张手绘图上两种晶核序列的换位复测，以及对合流三版的 40 图配对结果。'
+        '[胜场、被持核者截断次数与样本口径](results/core-defense/README.md)', '',
         '## 四强同图循环榜',
         '',
         *championship_ladder(ladder_anchors, ladder_challengers,

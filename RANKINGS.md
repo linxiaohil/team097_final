@@ -97,6 +97,10 @@
 
 原有 24 局与新增 60 局使用相同地图、晶核种子和构建。[合流三版逐座位比分](results/handdrawn/README.md) · [custom01 新增 30 局](results/handdrawn/custom01-peers.jsonl) · [custom02 新增 30 局](results/handdrawn/custom02-peers.jsonl)
 
+## relay 持核防守试验
+
+两张手绘图上两种晶核序列的换位复测，以及对合流三版的 40 图配对结果。[胜场、被持核者截断次数与样本口径](results/core-defense/README.md)
+
 ## 四强同图循环榜
 
 ### 第一轮
@@ -422,7 +426,7 @@
 | `random90` | [README](variants/random90/README.md) | — |
 | `relay` | [README](variants/relay/README.md) | [strategy-relay](https://github.com/linxiaohil/team097_final/tree/strategy-relay) |
 | `relay_guard` | [README](variants/relay_guard/README.md) | — |
-| `relay_recall` | [README](variants/relay_recall/README.md) | — |
+| `relay_recall` | [README](variants/relay_recall/README.md) | [strategy-relay_recall](https://github.com/linxiaohil/team097_final/tree/strategy-relay_recall) |
 | `reward` | [README](variants/reward/README.md) | — |
 | `tempo` | [README](variants/tempo/README.md) | [strategy-tempo](https://github.com/linxiaohil/team097_final/tree/strategy-tempo) |
 | `v2` | [README](variants/v2/README.md) | [strategy-v2](https://github.com/linxiaohil/team097_final/tree/strategy-v2) |

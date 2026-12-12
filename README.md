@@ -31,6 +31,7 @@
 
 | 日期 | 版本或阶段 | 更新内容 | 对应提交 |
 | --- | --- | --- | --- |
+| 2026-12-12 | [relay_recall 紧急返程](https://github.com/linxiaohil/team097_final/releases/tag/strategy-relay_recall) | 从决赛 relay 派生。两图 36 局被持核者截断 8 次，单局 20 胜。40 图对合流三版赢 38/80 局。 | [冻结策略 b0c3088](https://github.com/linxiaohil/team097_final/commit/b0c3088) · [实验报告](results/core-defense/README.md) |
 | 2026-12-12 | relay、confluence_v3 参赛说明 | 两个四文件包各附当前策略的中文实现说明、算例、使用方法与依赖。 | [relay 四文件快照](https://github.com/linxiaohil/team097_final/tree/strategy-relay-doc1) · [confluence_v3 四文件快照](https://github.com/linxiaohil/team097_final/tree/strategy-confluence_v3-doc1) |
 | 2026-12-12 | [合流三版](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v3) | 从决赛合流二版派生，按继承的可用持核时长评估截断。同图对 comet 多赢一局。 | [冻结策略 4a2bc93](https://github.com/linxiaohil/team097_final/commit/4a2bc93) |
 | 2026-12-12 | [合流二版](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v2) | 从决赛 confluence 派生，扩大闭环精算、局部改进及退火预算。同图换位比一版多赢 16 局。 | [冻结策略 2a9dfd6](https://github.com/linxiaohil/team097_final/commit/2a9dfd6) |
@@ -47,6 +48,7 @@
 
 | Release | 策略说明 | 变更或来源 | 下载 |
 | --- | --- | --- | --- |
+| [strategy-relay_recall](https://github.com/linxiaohil/team097_final/releases/tag/strategy-relay_recall)（预发布） | [relay_recall](variants/relay_recall/README.md) | 已经拖线且持核敌人逼近时，枚举六回合内的安全返程。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-relay_recall/team097_final-strategy-relay_recall.zip) |
 | [strategy-confluence_v3-doc1](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v3-doc1)（预发布） | [confluence_v3](variants/confluence_v3/README.md) | 合流二版的持核截断实验，三组共赢 129/240 局。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v3-doc1/team097_final-strategy-confluence_v3-doc1.zip) |
 | [strategy-confluence_v2](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v2)（预发布） | [confluence_v2](variants/confluence_v2/README.md) | 合流的围地搜索预算实验，对 relay、meridian、comet 共赢 128/240 局。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v2/team097_final-strategy-confluence_v2.zip) |
 | [strategy-confluence](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence)（预发布） | [confluence](variants/confluence/README.md) | 结合 relay 的顺路拾核、comet 的双步返程与 meridian 的受威胁闭合。对六强赛前三名分别赢 41、36、35 局，每组 80 局。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence/team097_final-strategy-confluence.zip) |
