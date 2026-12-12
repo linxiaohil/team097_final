@@ -376,6 +376,7 @@
 | `c12` | [README](variants/c12/README.md) | [strategy-c12](https://github.com/linxiaohil/team097_final/tree/strategy-c12) |
 | `comet` | [README](variants/comet/README.md) | [strategy-comet](https://github.com/linxiaohil/team097_final/tree/strategy-comet) |
 | `confluence` | [README](variants/confluence/README.md) | [strategy-confluence](https://github.com/linxiaohil/team097_final/tree/strategy-confluence) |
+| `confluence_v2` | [README](variants/confluence_v2/README.md) | — |
 | `core` | [README](variants/core/README.md) | [strategy-core](https://github.com/linxiaohil/team097_final/tree/strategy-core) |
 | `equinox` | [README](variants/equinox/README.md) | [strategy-equinox](https://github.com/linxiaohil/team097_final/tree/strategy-equinox) |
 | `expedition` | [README](variants/expedition/README.md) | [strategy-expedition](https://github.com/linxiaohil/team097_final/tree/strategy-expedition) |
