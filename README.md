@@ -1,5 +1,20 @@
 # team097 决赛策略
 
+## 六强胜率与下载
+
+六个发布版本在同一批 40 张图上两两换位，各打 400 局。下表按单局胜率排序。六局制循环先比六局制胜场，平手时依次比较换位地图胜场、单局胜场和净分。[逐对交手矩阵](RANKINGS.md#逐对单局胜场) · [1,200 局原始记录](results/top-six/league.jsonl)
+
+| 胜率名次 | 策略与说明 | 单局胜场 | 胜率 | 六局制胜场 | 循环名次 | 四文件下载 |
+| ---: | --- | ---: | ---: | ---: | ---: | --- |
+| 1 | [comet](variants/comet/README.md) | 231/400 | 57.75% | 39/65 | 3 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-comet/team097_final-strategy-comet.zip) |
+| 1 | [relay](variants/relay/README.md) | 231/400 | 57.75% | 40/65 | 1 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-relay/team097_final-strategy-relay.zip) |
+| 3 | [expedition](variants/expedition/README.md) | 220/400 | 55.00% | 37/65 | 4 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.3.0/team097_final-v1.3.0.zip) |
+| 4 | [meridian](variants/meridian/README.md) | 213/400 | 53.25% | 40/65 | 2 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-meridian/team097_final-strategy-meridian.zip) |
+| 5 | [equinox](variants/equinox/README.md) | 211/400 | 52.75% | 35/65 | 5 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-equinox/team097_final-strategy-equinox.zip) |
+| 6 | [anneal](variants/anneal/README.md) | 94/400 | 23.50% | 4/65 | 6 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.2.0/team097_final-v1.2.0.zip) |
+
+合流候选 **confluence** 单独对阵上表循环前三名，在另一批 40 张图上赢 relay 41/80、meridian 36/80、comet 35/80。完整六强排名采用上表的共同赛程。[下载 confluence ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence/team097_final-strategy-confluence.zip) · [策略说明](variants/confluence/README.md) · [逐局结果](results/fusion/confluence-40.jsonl)
+
 **当前默认参赛版为 v1.3.0 `expedition`。** 它从决赛 anneal 派生，按终局净分调整夺地价值，并跨回合保存、复核争核和闭合路线。六图四强循环位列第一。51 张预留地图独立验收中，对 anneal、neural 和 adaptive_exposure 的单局胜率分别为 **81.4%、70.6%、72.5%**，换位地图胜率分别为 **94.1%、82.4%、76.5%**。三个对手的单局与换位胜率同时超过 80% 的目标尚未达成。[四文件提交包](https://github.com/linxiaohil/team097_final/releases/download/v1.3.0/team097_final-v1.3.0.zip) · [对战排名](RANKINGS.md) · [迭代报告](results/championship/README.md)
 
 ## 决赛版本记录
