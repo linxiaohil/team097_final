@@ -1,102 +1,69 @@
-# team097 决赛策略
+# 合流三版（confluence_v3）决赛策略说明
 
-## 六强胜率与下载
+合流三版每回合只提交一个方向。它先判断当下哪些方向有机会存活，再推演几种可完成的行动：从当前位置围地、沿己方领土转移后起圈、拾取晶核并回家、截断对方轮廓。选择依据是完成行动所需的回合、预计净收益和途中暴露给对手的机会。已在外面拖线时，规划器还会检查是否应当提前回家兑现收益。
 
-七个策略在 custom01、custom02 两张手绘图上完成 84 局循环赛。relay、confluence_v3、expedition、comet 均赢下 8/12 组换位对决，再按单局胜场 15、14、13、12 排出前四。两图均使用晶核种子 1。[七队排名和交手矩阵](RANKINGS.md#七策略手绘图循环榜) · [合流三版逐局比分](results/handdrawn/README.md)
+策略代码来自 team097 决赛仓库的 `variants/confluence_v3/strategy.hpp`，状态结构和通信接口由赛事材料包的 C++ SDK 提供。
 
-六个发布版本在同一批 40 张图上两两换位，各打 400 局。下表按单局胜率排序。六局制循环先比六局制胜场，平手时依次比较换位地图胜场、单局胜场和净分。[逐对交手矩阵](RANKINGS.md#逐对单局胜场) · [1,200 局原始记录](results/top-six/league.jsonl)
+## 输入与棋盘表示
 
-| 胜率名次 | 策略与说明 | 单局胜场 | 胜率 | 六局制胜场 | 循环名次 | 四文件下载 |
-| ---: | --- | ---: | ---: | ---: | ---: | --- |
-| 1 | [comet](variants/comet/README.md) | 231/400 | 57.75% | 39/65 | 3 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-comet/team097_final-strategy-comet.zip) |
-| 1 | [relay](variants/relay/README.md) | 231/400 | 57.75% | 40/65 | 1 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-relay-doc1/team097_final-strategy-relay-doc1.zip) |
-| 3 | [expedition](variants/expedition/README.md) | 220/400 | 55.00% | 37/65 | 4 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.3.0/team097_final-v1.3.0.zip) |
-| 4 | [meridian](variants/meridian/README.md) | 213/400 | 53.25% | 40/65 | 2 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-meridian/team097_final-strategy-meridian.zip) |
-| 5 | [equinox](variants/equinox/README.md) | 211/400 | 52.75% | 35/65 | 5 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-equinox/team097_final-strategy-equinox.zip) |
-| 6 | [anneal](variants/anneal/README.md) | 94/400 | 23.50% | 4/65 | 6 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.2.0/team097_final-v1.2.0.zip) |
+策略用 C++17 编写，入口为 `strategy.hpp` 中的 `confluence::FinalsPlanner`，通过 `using Strategy` 提供给官方 SDK。构造函数接收 `InitState`，读取地图、座位、双方校准区、加速区标记点、回合上限与决赛参数。`act(const bot_sdk::TurnState&)` 接收本回合公开状态，返回 `U`、`D`、`L`、`R` 之一。停机期间返回当前朝向，并清除待执行的闭环计划。
 
-合流候选 **confluence** 单独对阵上表循环前三名，在另一批 40 张图上赢 relay 41/80、meridian 36/80、comet 35/80。完整六强排名采用上表的共同赛程。[下载 confluence ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence/team097_final-strategy-confluence.zip) · [策略说明](variants/confluence/README.md) · [逐局结果](results/fusion/confluence-40.jsonl)
+开局为每个格子和四个方向预计算普通移动、强制双步移动的中间格和落点。起步格在加速区或当前持核时走两格，两种加速同时出现也只走两格。每回合的方向只选一次。程序以「格子、朝向」为搜索状态，禁止直接反向，分别检查第一次和第二次移动。领土归属和双方轮廓用逐格数组读取，己方领土与轮廓另外按行编码成 64 位位图，供大量闭合路线复用。
 
-**合流二版 confluence_v2** 扩大普通围地搜索预算。在与一版相同的 40 张开发图上，对 relay 赢 45/80（56.25%）、meridian 39/80（48.75%）、comet 44/80（55.00%），合计 128/240（53.33%）。三图六局制分别赢 7/13、5/13、7/13。[下载二版 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v2/team097_final-strategy-confluence_v2.zip) · [策略说明](variants/confluence_v2/README.md) · [同图迭代报告](results/fusion/README.md)
+## 一回合怎样选方向
 
-**当前默认参赛版为 v1.3.0 `expedition`。** 它从决赛 anneal 派生，按终局净分调整夺地价值，并跨回合保存、复核争核和闭合路线。六图四强循环位列第一。51 张预留地图独立验收中，对 anneal、neural 和 adaptive_exposure 的单局胜率分别为 **81.4%、70.6%、72.5%**，换位地图胜率分别为 **94.1%、82.4%、76.5%**。三个对手的单局与换位胜率同时超过 80% 的目标尚未达成。[四文件提交包](https://github.com/linxiaohil/team097_final/releases/download/v1.3.0/team097_final-v1.3.0.zip) · [对战排名](RANKINGS.md) · [迭代报告](results/championship/README.md)
+1. `readState` 读取比分、持核时间、已预告的晶核位置、轮廓和停机状态，记录刚失去的领土。初始化时已经计算各格到标记点和双方出生点的地形距离。
+2. `buildEnemyReach` 按对手朝向、速度与重启等待时间做广度优先搜索，记录其最早能到达各格的回合和子步，以及最早回家收圈的时刻。`buildHomeDist` 从全部己方领土出发，计算避开缺陷和当前己方轮廓的返程距离。
+3. `firstMoveSurvives` 枚举对手该回合可能采用的非反向命令，检查相撞、位置互换、踩线和双步的第二步；对手停机时也检查其即将安全重启的出生点。`pathSafe` 再把未来轮廓的暴露时间与敌方到达时间对齐。
+4. `decide` 根据围地、转移、争核和截断的估值选择行动。带着有价值的轮廓且临近危险时，另试提前闭合。只发送当回合方向。下一回合重新读取真实位置、朝向和持核状态，检查保存路线是否仍然成立。
 
-## 决赛版本记录
+## 围地搜索与闭合计价
 
-**合流三版 confluence_v3** 提高了截断持核对手的估值，沿用二版的 40 张图，对 relay、meridian、comet 分别赢 45/80、39/80、45/80，合计 129/240（53.75%）。比二版多赢一局，六局制胜场相同。[四文件下载](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v3-doc1/team097_final-strategy-confluence_v3-doc1.zip) · [策略说明](variants/confluence_v3/README.md) · [同图对照](results/fusion/README.md)
+候选路线用若干轴向直线段表示，末段可以一直延伸到首次回家。`simulate` 以子步推进，记录离开己方领土后每个新轮廓格及其被画出的时刻。经过地面晶核会改变后续回合的步长。候选若出界、撞缺陷、自交或无法在赛程内闭合，就被剔除。第一子步已闭合而本回合仍须走第二步时，还要检查下一格是否越界或为缺陷。
 
-第三轮实验版 `comet` 在 200 张预留随机图、1,200 局中，对三个基线的单局胜率为 **79.0%～79.25%**，同图换位胜率为 **85.0%～89.0%**。三个单局胜率均未超过 80%，双门槛尚未达成。[200 图结果及复现](results/championship/README.md#第三轮-200-图扩展验收)
+规划器枚举直角、三段折线和四边路线，用格值二维前缀和快速估算包围盒的收益，对入围候选做精算。`completeLoop` 能从给定的外出前缀补出一条最多六段的返程。`chooseLaunch` 还会搜索沿己方领土可达的边缘，选取最多 12 个空间上分散的出口，将走到出口的回合数一起计入围地成本。
 
-本仓库只收录决赛策略、发布记录和决赛规则下的对战结果。初赛标签用于追溯决赛策略的来源。每次发布决赛版本时，在表首补充日期、标签、改动和对应提交。
+`exactGain` 将己方领土、已有轮廓和候选新轮廓合并为阻挡位图，从棋盘边缘向内扩散，枚举本次闭合可获得的轮廓格和内部格。缺陷、校准区和已经拥有的领土不产生新占领收益。仅靠旧领土已与外界隔绝的无主区域，还需所在连通块实际碰到本次轮廓。这里依当前棋盘估算闭合面积，对方在未来同一子步也完成闭合时，最终归属由裁判结算。
 
-| 日期 | 版本或阶段 | 更新内容 | 对应提交 |
-| --- | --- | --- | --- |
-| 2026-12-12 | relay、confluence_v3 参赛说明 | 两个四文件包各附当前策略的中文实现说明、算例、使用方法与依赖。 | [relay 四文件快照](https://github.com/linxiaohil/team097_final/tree/strategy-relay-doc1) · [confluence_v3 四文件快照](https://github.com/linxiaohil/team097_final/tree/strategy-confluence_v3-doc1) |
-| 2026-12-12 | [合流三版](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v3) | 从决赛合流二版派生，按继承的可用持核时长评估截断。同图对 comet 多赢一局。 | [冻结策略 4a2bc93](https://github.com/linxiaohil/team097_final/commit/4a2bc93) |
-| 2026-12-12 | [合流二版](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v2) | 从决赛 confluence 派生，扩大闭环精算、局部改进及退火预算。同图换位比一版多赢 16 局。 | [冻结策略 2a9dfd6](https://github.com/linxiaohil/team097_final/commit/2a9dfd6) |
-| 2026-12-12 | [v1.3.0 路线复核与净分估价](https://github.com/linxiaohil/team097_final/releases/tag/v1.3.0) | 发布 expedition。8 图复赛以最弱对阵单局胜率胜出，另在 6 图四强循环与 51 图独立验收中核对。 | [试验冻结 8fd3ecf](https://github.com/linxiaohil/team097_final/commit/8fd3ecf) · [发布快照](https://github.com/linxiaohil/team097_final/tree/v1.3.0) |
-| 2026-12-12 | [v1.2.0 退火与方向预测](https://github.com/linxiaohil/team097_final/releases/tag/v1.2.0) | 加入退火、神经网络、赏金战术及 Python 独立重写。51 图确认两名候选，选择 anneal。编译与对局各限 6，支持按座位恢复测试。 | [冻结策略 92ee3d9](https://github.com/linxiaohil/team097_final/commit/92ee3d922109d3aae4ba762c62ced8b6526b0bae) · [发布快照](https://github.com/linxiaohil/team097_final/tree/v1.2.0) |
-| 2026-12-12 | [v1.1.0 搜索预算](https://github.com/linxiaohil/team097_final/releases/tag/v1.1.0) | 默认提交改为 adaptive_exposure，另存低预算版。完成 6 张开发图和 51 张预留图的换位对照，清理四个开发候选目录。 | [冻结策略 f37d342](https://github.com/linxiaohil/team097_final/commit/f37d3422c8b865e3c84783cd2c3238e02ab7756f) · [发布快照](https://github.com/linxiaohil/team097_final/tree/v1.1.0) |
-| 2026-12-11 | [v1.0.0 四文件发布包](https://github.com/linxiaohil/team097_final/releases/tag/v1.0.0) | 将已验收的 adaptive 打成独立包，替换首次发布的整仓 ZIP。七个决赛策略各有独立标签。 | [导出工具 264cbdc](https://github.com/linxiaohil/team097_final/commit/264cbdc1d2cf480f027a903f2c699b29d899ab79) · [adaptive 发布快照 d5b0440](https://github.com/linxiaohil/team097_final/commit/d5b04403094392b72dceae1d9d67cc280469a38c) |
-| 2026-12-11 | v1.0.0 首次定版 | 从决赛 v3 派生主动争核版 core 和固定短圈版 tempo，再从 core 派生动态收圈版 adaptive。选定并冻结 adaptive 后，在六张预留地图上完成串行验收。 | [验收源码 6f4a212](https://github.com/linxiaohil/team097_final/commit/6f4a212f3b6b21587438c178a73979f250de97c6) |
-| 2026-12-11 | 首轮决赛迁移 | 迁移 c12、v3、b2、v2，初始提交入口为 c12。适配持核两步移动、碰撞、闭合奖励与截断赏金，并完成同图换位对照。 | [首轮源码 d2a35ab](https://github.com/linxiaohil/team097_final/commit/d2a35abdf194d6e08ad32b86f66bd4e66ab27621) |
+普通格的面值为 1，关键格为 3。`priceTerritory` 给每个可占格计算搜索权重。靠近对方领地的边界、刚被夺走的格子以及靠近公开晶核位置的格子，在尚有时间利用它们时价值较高。临近终局，这些位置加权逐渐消退；夺取敌方格子按双方分差变化估值，夺取一个面值 3 的敌方格能让己方加 3、对方减 3。
 
-## 策略下载
+持核闭合另按实际新获面值计算永久奖励。比如圈入 10 个普通无主格和 4 个关键无主格，且这些格子都判归己方，领土增加 22 分，裁判发放 `floor(22 × 0.3) = 6` 分永久奖励。之后即使丢掉这片领土，6 分仍然保留。`exactGain` 会随剩余回合调整对这笔永久奖励的重视程度。
 
-每个 ZIP 都包含四个文件。将 `strategy.hpp`、`bot.json`、`CMakeLists.txt` 和该版 `README.md` 解压至决赛材料包的 `bots/<策略目录>/`，即可单独构建。
+`closureRate` 将预计收益乘以轮廓安全系数，除以「行动回合数 + 固定成本」。固定成本通常为 25，持核或比赛剩余不超过 35 回合时为 13，持核剩余不超过 10 回合时为 8。这使短圈在持核窗口内更有吸引力。对持核、预计闭合时持核或当前领先的路线，还按暴露风险扣除可能送出的赏金和损失的持核时间。
 
-| Release | 策略说明 | 变更或来源 | 下载 |
-| --- | --- | --- | --- |
-| [strategy-confluence_v3-doc1](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v3-doc1)（预发布） | [confluence_v3](variants/confluence_v3/README.md) | 合流二版的持核截断实验，三组共赢 129/240 局。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v3-doc1/team097_final-strategy-confluence_v3-doc1.zip) |
-| [strategy-confluence_v2](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v2)（预发布） | [confluence_v2](variants/confluence_v2/README.md) | 合流的围地搜索预算实验，对 relay、meridian、comet 共赢 128/240 局。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v2/team097_final-strategy-confluence_v2.zip) |
-| [strategy-confluence](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence)（预发布） | [confluence](variants/confluence/README.md) | 结合 relay 的顺路拾核、comet 的双步返程与 meridian 的受威胁闭合。对六强赛前三名分别赢 41、36、35 局，每组 80 局。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence/team097_final-strategy-confluence.zip) |
-| [strategy-relay-doc1](https://github.com/linxiaohil/team097_final/releases/tag/strategy-relay-doc1)（预发布） | [relay](variants/relay/README.md) | 为沿途拾核后的剩余回合估价。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-relay-doc1/team097_final-strategy-relay-doc1.zip) |
-| [strategy-comet](https://github.com/linxiaohil/team097_final/releases/tag/strategy-comet)（预发布） | [comet](variants/comet/README.md) | 分两段搜索拾核路径与持核返程。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-comet/team097_final-strategy-comet.zip) |
-| [strategy-meridian](https://github.com/linxiaohil/team097_final/releases/tag/strategy-meridian)（预发布） | [meridian](variants/meridian/README.md) | 将被截赏金和丢核时间纳入回收轮廓的决策。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-meridian/team097_final-strategy-meridian.zip) |
-| [strategy-equinox](https://github.com/linxiaohil/team097_final/releases/tag/strategy-equinox)（预发布） | [equinox](variants/equinox/README.md) | 旋转 1 号位局面，让两个座位从相同朝向规划。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-equinox/team097_final-strategy-equinox.zip) |
-| [v1.3.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.3.0) | [expedition](variants/expedition/README.md) | 从 anneal 派生，按净分估价闭合、增加争核预判并保存逐回合路线。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.3.0/team097_final-v1.3.0.zip) |
-| [v1.2.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.2.0) | [anneal](variants/anneal/README.md) | 继承决赛 v1.1.0，将模拟退火用于闭环搜索，结合晶核、赏金和返程风险选路。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.2.0/team097_final-v1.2.0.zip) |
-| [v1.2.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.2.0) | [neural](variants/neural/README.md) | 继承决赛 v1.1.0，从旧决赛回放学习对手下一步方向，按预测调整轮廓暴露风险。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.2.0/team097_final-neural-v1.2.0.zip) |
-| [v1.1.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.1.0) | [adaptive_exposure](variants/adaptive_exposure/README.md) | 从决赛 adaptive 派生，加入 c12 四边闭环与 b2 暴露估价，扩大路线搜索。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.1.0/team097_final-v1.1.0.zip) |
-| [strategy-adaptive_exposure_fast](https://github.com/linxiaohil/team097_final/releases/tag/strategy-adaptive_exposure_fast) | [adaptive_exposure_fast](variants/adaptive_exposure_fast/README.md) | 沿用 v1.1.0 算法，缩短搜索时限与迭代上限。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-adaptive_exposure_fast/team097_final-strategy-adaptive_exposure_fast.zip) |
-| [v1.0.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.0.0) | [adaptive](variants/adaptive/README.md) | 从决赛 v3 经 core 派生，持核或临近终局时缩短收圈周期。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.0.0/team097_final-v1.0.0.zip) |
-| [strategy-c12](https://github.com/linxiaohil/team097_final/releases/tag/strategy-c12) | [c12](variants/c12/README.md) | 迁移初赛实际参赛版本 c12，保留四边闭环搜索。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-c12/team097_final-strategy-c12.zip) |
-| [strategy-v3](https://github.com/linxiaohil/team097_final/releases/tag/strategy-v3) | [v3](variants/v3/README.md) | 迁移初赛 v3，按敌线侵入己方领地的面值估算拦截收益。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-v3/team097_final-strategy-v3.zip) |
-| [strategy-b2](https://github.com/linxiaohil/team097_final/releases/tag/strategy-b2) | [b2](variants/b2/README.md) | 迁移初赛 b2，根据轮廓暴露时长和对手切线倾向估算风险。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-b2/team097_final-strategy-b2.zip) |
-| [strategy-v2](https://github.com/linxiaohil/team097_final/releases/tag/strategy-v2) | [v2](variants/v2/README.md) | 迁移初赛 v2，以大圈反夺地为主，保留短距离截线。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-v2/team097_final-strategy-v2.zip) |
-| [strategy-core](https://github.com/linxiaohil/team097_final/releases/tag/strategy-core) | [core](variants/core/README.md) | 从决赛 v3 派生，比较主动争核、围地和截线的收益。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-core/team097_final-strategy-core.zip) |
-| [strategy-tempo](https://github.com/linxiaohil/team097_final/releases/tag/strategy-tempo) | [tempo](variants/tempo/README.md) | 从决赛 v3 派生，把闭环固定成本从 38 降至 16。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-tempo/team097_final-strategy-tempo.zip) |
+## 晶核争夺与双步返程
 
-初赛实际参赛的 [c12](https://github.com/linxiaohil/team097/tree/strategy-c12) 以及 [v3](https://github.com/linxiaohil/team097/tree/strategy-v3)、[b2](https://github.com/linxiaohil/team097/tree/strategy-b2)、[v2](https://github.com/linxiaohil/team097/tree/v2) 的原始版本保存在初赛仓库。
+程序只使用裁判公开的预告、地面晶核或持有状态。`observeCoreRace` 用对手到标记点的预计抵达时间是否持续缩短来估计其追核意图。`approachCore` 逐层扩展通往晶核的路线，每层保留最多 64 个状态，同一格和朝向最多保留两条路线，使搜索能区分「落点相同、拖出的轮廓不同」的情形。
 
-决赛实验候选 [reward](variants/reward/README.md) 评估存活截断、易主及闭合收益，[hybrid](variants/hybrid/README.md) 将其与退火组合。[python_tactical](variants/python_tactical/README.md) 是用 Python SDK 实现的独立策略，使用 `bot.json`、`strategy.py`、`requirements.txt` 和 `README.md`。这三个候选的开发对照均可从排名页核对。
+拾核后若仍在领地外，`cometReturn` 接着按持核双步搜索返程，每层保留最多 45 个状态，返程最多搜索 13 回合。候选必须在持核有效期和赛程结束前收回轮廓，并通过每个中间格的自交、缺陷和可截断时间检查。拾核时已在己方领土内的路线可以直接估价。
 
-## 使用
+`coreRate` 的估算随可用持核时间和途中收回的轮廓长度增加，随去程、返程耗时增加而下降。如果预计晚于对手抵达，规划器还按落后时间及对手追核意图折减价值。普通围地路线顺路拾核也会获得对剩余持核时间的估值。拾核后，保存的返程计划改按当前地图可能实际获得的闭合收益重新评估。
 
-把完整仓库放在材料包的 `bots/team097_final`。本地需要 Python 3.9+、CMake 3.16+ 和 C++17 编译器。Windows 使用 MinGW 时还需在 PATH 中提供 `g++` 和 `mingw32-make`。平台按照材料包约定构建 `master` 分支。以下命令在材料包根目录运行，`team097_c12` 是材料包中保留的初赛原版，第三条使用同仓库的决赛版 b2。
+## 截断、提前回家与保底动作
+
+`intercept` 在对方已画出轮廓时搜索可以踩线的路线。最早回家时刻约束拦截窗口，己方轮廓最早受威胁的时刻约束追击长度。遇到敌线侵入己方领地时，可从己方领土内尝试巡防。对手持核时，普通追击窗口可扩至最多六回合，同时受剩余持核时间约束；入侵等情形仍可按原有窗口搜索。
+
+截断价值由阻止对方圈地、保护被侵入的己方格、预计赏金以及晶核易主组成。赏金按对方轮廓长度计算，普通截断每格 2 分、最多 40 分，回合开始时己方落后则翻倍。仅当截断方本回合存活，才获得赏金并继承对方剩余持核时间。规划器估计易主可用回合数为 `max(0, min(对方持核剩余, 比赛剩余) − 到达回合数)`，每回合按 5.8 加入搜索估值。
+
+例如己方落后，对方轮廓长 12 格，持核还剩 15 回合，比赛剩余时间充足，预计追击需要 3 回合。若截断结算时轮廓仍有 12 格且己方存活，赏金为 48 分。规划器另外计入 `(15 − 3) × 5.8 = 69.6` 的潜在持核价值。69.6 只用于比较行动。追击总估值还要除以「到达回合数 + 2」，再与此刻可获得的围地或争核收益率比较。
+
+`bankThreatened` 在己方拖出较长轮廓、对手靠近且己方持核或领先时枚举短返程。如果能通过安全检查，且比现有方案至少提前两回合收圈，就改走返程。没有合适的已评分路线时，在领地内尝试向新的边界移动，在领地外优先选可安全接近领土的方向。最终输出前还会检查首步；若有安全替代，便丢弃与新方向不符的旧计划。
+
+## 搜索预算与使用
+
+搜索使用单调时钟，从进入 `act` 开始累计计时。下表是各阶段的工作量和软截止。
+
+| 阶段 | 次数上限 | 累计软截止 |
+| --- | ---: | ---: |
+| 包围盒粗排后的候选精算 | 1,550 | 15 ms |
+| 随机生成路线、微调已有线段 | 3,800 | 30 ms |
+| 模拟退火调整路线 | 7,400 | 58 ms |
+
+退火每 1,100 次从当前最佳路线重新开始，逐步降温，允许按温度接受短暂变差的路线。达到软截止后仍要完成截断、争核和最终选向。裁判的 200 ms 限制适用于完整回合响应。有限候选和有限层宽会漏掉部分合法路线，未来轮廓、领土和对手走向也会变化，因此每回合只执行经过复核的第一条指令。
+
+将四个提交文件放入官方决赛材料包的 `bots/confluence_v3/`。`bot.json` 声明 C++ 语言，`CMakeLists.txt` 对接材料包构建，`strategy.hpp` 提供完整策略实现，SDK 负责裁判通信。安装材料包要求的 Python、CMake 与 C++17 编译器后，可在材料包根目录运行下列命令，使用同一地图和晶核种子检查两个出生座位。示例中的 `baseline` 是材料包自带的对手。
 
 ```powershell
-python -m engine team097_final team097_c12 --stage finals --seed 730
-python -m engine team097_c12 team097_final --stage finals --seed 730
-python -m engine team097_final bots/team097_final/variants/b2 --stage finals --seed 730
+python -B -m engine confluence_v3 baseline --stage finals --seed 1
+python -B -m engine baseline confluence_v3 --stage finals --seed 1
 ```
-
-官方命令将单局保存至材料包的 `replays/`，本地可用 `index.html` 查看。策略使用 C++ 标准库，由本队初赛的闭环搜索与拦截源码迁移而来，裁判和 SDK 由赛事材料包提供。[初赛仓库](https://github.com/linxiaohil/team097)
-
-在开发仓库根目录运行 `python -B tools/package_strategy.py c12 .bench/export/c12` 可从当前提交导出四文件目录。将 `c12` 换成其他策略名即可导出对应版本。
-
-批量对战工具 `tools/matches.py` 先预编译并复用缓存，所有策略就绪后才开始对局。默认一次编译 1 个策略、一次运行 1 局。`--build-jobs` 和 `--jobs` 的上限均为 3，每个编译任务只用一个构建作业。每局完成后立即记录结果。中断后，在原命令末尾加 `--resume` 可补跑缺失座位。
-
-每次修改策略后的对战默认抽取 **50 个不重复的随机种子**，三个对手共用同一批地图及晶核序列。同图换位后每个对手 100 局，共 300 局。省略 `--seeds` 即可使用此赛程，工具会在开赛前保存 `<结果文件>.seeds.json`。续跑时用原输出路径加 `--resume` 读取相同清单。逐对手报告单局胜率及两局换位对决胜率。
-
-## 手绘决赛地图
-
-编辑器随本地决赛材料包使用，位于材料包根目录的 `map-editor.html`，与回放页 `index.html` 同级。
-
-校验通过后按「保存 JSON」。在本仓库根目录用 `--map-file` 指向下载的文件（路径可含空格），即可在同一张手绘图上交换出生点打两局。下面假设下载的地图在当前目录名为 `final-map.json`。
-
-```powershell
-python -B tools/matches.py --pair anneal neural --map-file "./final-map.json" --out .bench/manual-match.jsonl --replays .bench/manual-replays
-```
-
-手绘图模式默认晶核序列种子为 1。加 `--seeds 1 2 3` 可在同一张图上测试三种晶核序列，每个种子打两局。每局结果保存地图编号和原文件 SHA-256；续跑时使用同一份地图文件。回放可用材料包根目录的 `index.html` 打开。随机地图仍通过 `--seeds` 生成。
