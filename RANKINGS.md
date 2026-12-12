@@ -97,6 +97,22 @@
 
 原有 24 局与新增 60 局使用相同地图、晶核种子和构建。[合流三版逐座位比分](results/handdrawn/README.md) · [custom01 新增 30 局](results/handdrawn/custom01-peers.jsonl) · [custom02 新增 30 局](results/handdrawn/custom02-peers.jsonl)
 
+## 守点与反制三方循环
+
+三方在 40 张共同随机地图上换位，共 240 局。按种子升序每三图结算一场六局制。排名依次比较六局制、换位、单局胜场与净分。[实验报告及手绘图结果](results/marker-control/README.md)
+
+| 名次 | 策略 | 六局制 | 换位 | 单局 | 净分 |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | `marker_camp` `81dedb65` | 15/26 | 34/80 | 86/160 | +4,031 |
+| 2 | `relay` `dd43a8b9` | 12/26 | 46/80 | 81/160 | +439 |
+| 3 | `marker_denial` `735c33e1` | 12/26 | 40/80 | 73/160 | -4,470 |
+
+| 统计一方 | 对手 | 单局胜场 | 换位地图胜场 | 地图胜率 95% 区间 | 六局胜场 | 正常局总比分 | 记录 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `marker_camp` `81dedb65` | `marker_denial` `735c33e1` | 44/80 | 17/40（42.5%） | 28.5%～57.8% | 7/13 | 81,762–81,863 | [random40](results/marker-control/random40.jsonl) |
+| `marker_camp` `81dedb65` | `relay` `dd43a8b9` | 42/80 | 17/40（42.5%） | 28.5%～57.8% | 8/13 | 83,684–79,552 | [random40](results/marker-control/random40.jsonl) |
+| `marker_denial` `735c33e1` | `relay` `dd43a8b9` | 37/80 | 17/40（42.5%） | 28.5%～57.8% | 6/13 | 79,848–84,419 | [control40](results/marker-control/control40.jsonl) |
+
 ## relay 持核防守试验
 
 两张手绘图上两种晶核序列的换位复测，以及对合流三版的 40 图配对结果。[胜场、被持核者截断次数与样本口径](results/core-defense/README.md)
@@ -420,8 +436,8 @@
 | `equinox` | [README](variants/equinox/README.md) | [strategy-equinox](https://github.com/linxiaohil/team097_final/tree/strategy-equinox) |
 | `expedition` | [README](variants/expedition/README.md) | [strategy-expedition](https://github.com/linxiaohil/team097_final/tree/strategy-expedition) |
 | `hybrid` | [README](variants/hybrid/README.md) | — |
-| `marker_camp` | [README](variants/marker_camp/README.md) | — |
-| `marker_denial` | [README](variants/marker_denial/README.md) | — |
+| `marker_camp` | [README](variants/marker_camp/README.md) | [strategy-marker_camp](https://github.com/linxiaohil/team097_final/tree/strategy-marker_camp) |
+| `marker_denial` | [README](variants/marker_denial/README.md) | [strategy-marker_denial](https://github.com/linxiaohil/team097_final/tree/strategy-marker_denial) |
 | `meridian` | [README](variants/meridian/README.md) | [strategy-meridian](https://github.com/linxiaohil/team097_final/tree/strategy-meridian) |
 | `neural` | [README](variants/neural/README.md) | [strategy-neural](https://github.com/linxiaohil/team097_final/tree/strategy-neural) |
 | `python_tactical` | [README](variants/python_tactical/README.md) | — |

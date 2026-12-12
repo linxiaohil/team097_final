@@ -2,6 +2,8 @@
 
 ## 六强胜率与下载
 
+守点与反制三方测试已完成。40 图、240 局按三图六局制排名，主动守点 marker_camp 第一（15/26），relay 第二（12/26），反制版 marker_denial 第三（12/26）。两张手绘图上，守点版对两个对手合计在 custom01 赢 7/8 局，在 custom02 赢 0/8 局。[完整成绩](RANKINGS.md#守点与反制三方循环) · [策略实验](results/marker-control/README.md)
+
 七个策略在 custom01、custom02 两张手绘图上完成 84 局循环赛。relay、confluence_v3、expedition、comet 均赢下 8/12 组换位对决，再按单局胜场 15、14、13、12 排出前四。两图均使用晶核种子 1。[七队排名和交手矩阵](RANKINGS.md#七策略手绘图循环榜) · [合流三版逐局比分](results/handdrawn/README.md)
 
 六个发布版本在同一批 40 张图上两两换位，各打 400 局。下表按单局胜率排序。六局制循环先比六局制胜场，平手时依次比较换位地图胜场、单局胜场和净分。[逐对交手矩阵](RANKINGS.md#逐对单局胜场) · [1,200 局原始记录](results/top-six/league.jsonl)

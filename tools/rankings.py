@@ -17,7 +17,7 @@ PUBLISHED = (
     'adaptive', 'adaptive_exposure', 'adaptive_exposure_fast', 'b2', 'c12',
     'core', 'tempo', 'v2', 'v3', 'anneal', 'neural', 'expedition',
     'relay', 'comet', 'meridian', 'equinox', 'confluence', 'confluence_v2', 'confluence_v3',
-    'relay_recall',
+    'relay_recall', 'marker_camp', 'marker_denial',
 )
 SUBMISSION = {'ec188d5cae6244d9': 'adaptive'}
 BUDGET_SEEDS = Random(971211).sample(range(100_000, 999_999), 57)
@@ -381,6 +381,42 @@ def confluence_results():
     return lines + ['']
 
 
+def marker_league():
+    directory = RESULTS / 'marker-control'
+    seeds, _ = read_frozen_seeds(RESULTS / 'fusion' / 'confluence-40.jsonl', 40)
+    camp = Build('marker_camp', '81dedb6578f0a7b8')
+    denial = Build('marker_denial', '735c33e16d50c17d')
+    relay = Build('relay', TOP_SIX_BUILDS['relay'])
+    games = []
+    for filename, pairings in [('random40.jsonl', [(camp, relay), (camp, denial)]),
+                               ('control40.jsonl', [(denial, relay)])]:
+        frozen = {tuple(sorted(pair)) for pair in pairings}
+        series, partial = read_series(directory / filename, seeds, frozen=frozen)
+        if partial or len(series) != len(frozen):
+            raise ValueError(f'{filename}: incomplete marker-control schedule')
+        games.extend(series)
+    lines = ['## 守点与反制三方循环', '',
+             '三方在 40 张共同随机地图上换位，共 240 局。按种子升序每三图结算一场六局制。'
+             '排名依次比较六局制、换位、单局胜场与净分。[实验报告及手绘图结果](results/marker-control/README.md)', '',
+             '| 名次 | 策略 | 六局制 | 换位 | 单局 | 净分 |',
+             '| ---: | --- | ---: | ---: | ---: | ---: |']
+    totals = {}
+    for player in (camp, denial, relay):
+        matches = [series for series in games if player in series.sides]
+        wins = [sum(tally['win'] for tally in tallies) for tallies in zip(*(s.totals(player) for s in matches))]
+        net = sum(own - other for own, other in (s.scores(player) for s in matches))
+        totals[player] = (wins[2], wins[1], wins[0], net)
+    previous = None
+    for index, (player, key) in enumerate(sorted(totals.items(), key=lambda item: item[1], reverse=True), 1):
+        if key != previous:
+            rank, previous = index, key
+        lines.append(f'| {rank} | {player.label} | {key[0]}/26 | {key[1]}/80 | {key[2]}/160 | {key[3]:+,} |')
+    lines.extend(['', *CHAMPIONSHIP_MATCH_HEADER])
+    for series in games:
+        lines.append(championship_match_row(series, *series.sides))
+    return lines + ['']
+
+
 def handdrawn_league():
     directory = RESULTS / 'handdrawn'
     builds = {**TOP_SIX_BUILDS, 'confluence_v3': 'cccf11482910a943'}
@@ -593,6 +629,7 @@ def render():
         *top_six_league(),
         *confluence_results(),
         *handdrawn_league(),
+        *marker_league(),
         '## relay 持核防守试验', '',
         '两张手绘图上两种晶核序列的换位复测，以及对合流三版的 40 图配对结果。'
         '[胜场、被持核者截断次数与样本口径](results/core-defense/README.md)', '',
