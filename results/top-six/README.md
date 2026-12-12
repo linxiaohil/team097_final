@@ -6,7 +6,7 @@
 
 ## 复现
 
-在决赛材料包的 `bots/team097_final` 目录下运行。前 343 局串行运行，测试进程的 CPU 亲和范围为两个逻辑处理器。缩短赛程后保留这 343 局，其余 857 局使用两路对局并发和四个逻辑处理器。预编译全程串行。下面的 PowerShell 命令使用后半程的资源限制复现。中断后用相同输出路径再次运行即可续跑。
+在决赛材料包的 `bots/team097_final` 目录下运行。前 343 局串行使用两个逻辑处理器，第 344 至 571 局使用两路并发和四个逻辑处理器，第 572 局起恢复串行和两个逻辑处理器。预编译始终串行，进程使用空闲优先级。下面的 PowerShell 命令使用最后一段的资源设置复现。中断后用相同输出路径再次运行即可续跑。
 
 ```powershell
 pwsh -NoProfile -Command {
@@ -20,7 +20,7 @@ pwsh -NoProfile -Command {
         if ($allowed -band $bit) {
             $chosen = $chosen -bor $bit
             $count++
-            if ($count -eq 4) { break }
+            if ($count -eq 2) { break }
         }
     }
     $process.ProcessorAffinity = [IntPtr]$chosen
@@ -32,7 +32,7 @@ pwsh -NoProfile -Command {
             $pairs += @('--pair', $bots[$i], $bots[$j])
         }
     }
-    python -B tools/matches.py @pairs --seeds $seeds --jobs 2 --build-jobs 1 --resume --out .bench/repeat-top-six.jsonl
+    python -B tools/matches.py @pairs --seeds $seeds --jobs 1 --build-jobs 1 --resume --out .bench/repeat-top-six.jsonl
     exit $LASTEXITCODE
 }
 ```
