@@ -421,6 +421,7 @@
 | `python_tactical` | [README](variants/python_tactical/README.md) | — |
 | `random90` | [README](variants/random90/README.md) | — |
 | `relay` | [README](variants/relay/README.md) | [strategy-relay](https://github.com/linxiaohil/team097_final/tree/strategy-relay) |
+| `relay_guard` | [README](variants/relay_guard/README.md) | — |
 | `reward` | [README](variants/reward/README.md) | — |
 | `tempo` | [README](variants/tempo/README.md) | [strategy-tempo](https://github.com/linxiaohil/team097_final/tree/strategy-tempo) |
 | `v2` | [README](variants/v2/README.md) | [strategy-v2](https://github.com/linxiaohil/team097_final/tree/strategy-v2) |
