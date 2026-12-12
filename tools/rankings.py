@@ -531,6 +531,9 @@ def render():
         '',
         *top_six_league(),
         *confluence_results(),
+        '## 合流三版手绘图换位赛', '',
+        '两张手绘图对六个固定对手，各图各对手交换座位。'
+        '[逐座位比分、换位成绩和原始记录](results/handdrawn/README.md)', '',
         '## 四强同图循环榜',
         '',
         *championship_ladder(ladder_anchors, ladder_challengers,

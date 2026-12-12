@@ -69,6 +69,10 @@
 | `confluence_v3` `cccf1148` | `meridian` `6bfb97ad` | 39/80 | 18/40（45.0%） | 30.7%～60.2% | 5/13 | 78,813–85,626 | [confluence_v3-40](results/fusion/confluence_v3-40.jsonl) |
 | `confluence_v3` `cccf1148` | `comet` `a3cb64a0` | 45/80 | 25/40（62.5%） | 47.0%～75.8% | 7/13 | 87,068–78,169 | [confluence_v3-40](results/fusion/confluence_v3-40.jsonl) |
 
+## 合流三版手绘图换位赛
+
+两张手绘图对六个固定对手，各图各对手交换座位。[逐座位比分、换位成绩和原始记录](results/handdrawn/README.md)
+
 ## 四强同图循环榜
 
 ### 第一轮
