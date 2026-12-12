@@ -420,6 +420,8 @@
 | `equinox` | [README](variants/equinox/README.md) | [strategy-equinox](https://github.com/linxiaohil/team097_final/tree/strategy-equinox) |
 | `expedition` | [README](variants/expedition/README.md) | [strategy-expedition](https://github.com/linxiaohil/team097_final/tree/strategy-expedition) |
 | `hybrid` | [README](variants/hybrid/README.md) | — |
+| `marker_camp` | [README](variants/marker_camp/README.md) | — |
+| `marker_denial` | [README](variants/marker_denial/README.md) | — |
 | `meridian` | [README](variants/meridian/README.md) | [strategy-meridian](https://github.com/linxiaohil/team097_final/tree/strategy-meridian) |
 | `neural` | [README](variants/neural/README.md) | [strategy-neural](https://github.com/linxiaohil/team097_final/tree/strategy-neural) |
 | `python_tactical` | [README](variants/python_tactical/README.md) | — |
