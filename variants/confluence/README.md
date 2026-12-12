@@ -25,4 +25,21 @@ python -B -m engine confluence relay --stage finals --seed 4791201
 python -B -m engine relay confluence --stage finals --seed 4791201
 ```
 
-本版本的比赛成绩待测。
+## 对六强赛前三名的直接交手
+
+使用源码冻结后固定的 40 张新随机图，逐图交换座位，地图和晶核序列相同。三组各 80 局。按种子升序每三图结算一场六局制，每组共 13 场；余下一图计入单局和换位地图。构建摘要为 `df592507597d4d3a`。
+
+| 对手 | 单局胜负 | 单局胜率 | 换位地图胜场 | 六局制胜场 |
+| --- | ---: | ---: | ---: | ---: |
+| relay | 41–39 | 51.25% | 19/40 | 6/13 |
+| meridian | 36–44 | 45.00% | 17/40 | 6/13 |
+| comet | 35–45 | 43.75% | 18/40 | 5/13 |
+
+合计 112/240 单局、54/120 场换位对决、17/39 场六局制。对 relay 有 19 张图打成 1∶1；计入总分决胜后，换位胜场仍略少于对手。对 comet 的单局总分差为 −15,150，是最弱对阵。四个程序在 240 局中均零响应错误，合流的最大回合往返耗时为 41.067 毫秒。合流作为实验候选发布。[逐局记录与冻结种子](https://github.com/linxiaohil/team097_final/tree/master/results/fusion)
+
+在材料包的 `bots/team097_final` 开发仓库中，可用如下命令复现整批比赛。依赖为材料包的 Python 3.9+、CMake 和 C++17 工具链。
+
+```powershell
+$seeds = Get-Content -Raw results/fusion/confluence-40.jsonl.seeds.json | ConvertFrom-Json
+python -B tools/matches.py --pair confluence relay --pair confluence meridian --pair confluence comet --seeds $seeds --build-jobs 1 --jobs 1 --out .bench/repeat-confluence-40.jsonl --resume
+```

@@ -53,6 +53,16 @@
 | equinox | 33/80 | 38/80 | 36/80 | 43/80 | — | 61/80 |
 | anneal | 19/80 | 18/80 | 20/80 | 18/80 | 19/80 | — |
 
+## 合流对六强赛前三名
+
+在 40 张新图上与 relay、meridian、comet 分别换位打 80 局。每对按种子升序每三图结算一场六局制，余下一图计入单局和换位成绩。
+
+| 统计一方 | 对手 | 单局胜场 | 换位地图胜场 | 地图胜率 95% 区间 | 六局胜场 | 正常局总比分 | 记录 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `confluence` `df592507` | `relay` `dd43a8b9` | 41/80 | 19/40（47.5%） | 32.9%～62.5% | 6/13 | 80,958–83,794 | [confluence-40](results/fusion/confluence-40.jsonl) |
+| `confluence` `df592507` | `meridian` `6bfb97ad` | 36/80 | 17/40（42.5%） | 28.5%～57.8% | 6/13 | 78,076–86,857 | [confluence-40](results/fusion/confluence-40.jsonl) |
+| `confluence` `df592507` | `comet` `a3cb64a0` | 35/80 | 18/40（45.0%） | 30.7%～60.2% | 5/13 | 76,107–91,257 | [confluence-40](results/fusion/confluence-40.jsonl) |
+
 ## 四强同图循环榜
 
 ### 第一轮
@@ -365,6 +375,7 @@
 | `b2` | [README](variants/b2/README.md) | [strategy-b2](https://github.com/linxiaohil/team097_final/tree/strategy-b2) |
 | `c12` | [README](variants/c12/README.md) | [strategy-c12](https://github.com/linxiaohil/team097_final/tree/strategy-c12) |
 | `comet` | [README](variants/comet/README.md) | [strategy-comet](https://github.com/linxiaohil/team097_final/tree/strategy-comet) |
+| `confluence` | [README](variants/confluence/README.md) | [strategy-confluence](https://github.com/linxiaohil/team097_final/tree/strategy-confluence) |
 | `core` | [README](variants/core/README.md) | [strategy-core](https://github.com/linxiaohil/team097_final/tree/strategy-core) |
 | `equinox` | [README](variants/equinox/README.md) | [strategy-equinox](https://github.com/linxiaohil/team097_final/tree/strategy-equinox) |
 | `expedition` | [README](variants/expedition/README.md) | [strategy-expedition](https://github.com/linxiaohil/team097_final/tree/strategy-expedition) |
