@@ -364,15 +364,23 @@ def top_six_league():
     path = RESULTS / 'top-six' / 'league.jsonl'
     if not path.exists() and not path.with_suffix('.jsonl.seeds.json').exists():
         return []
-    seeds, manifest = read_frozen_seeds(path, 50)
+    seeds, manifest = read_frozen_seeds(path, 40)
     players = sorted(Build(name, digest) for name, digest in TOP_SIX_BUILDS.items())
     frozen = set(combinations(players, 2))
     series, _ = read_series(path, seeds, frozen=frozen)
+    map_count = len(seeds)
+    games_per_pair = 2 * map_count
+    six_per_pair, extra_maps = divmod(map_count, 3)
+    opponents = len(players) - 1
+    games_per_player = games_per_pair * opponents
+    maps_per_player = map_count * opponents
+    six_per_player = six_per_pair * opponents
     lines = [
-        '## 六个发布版 · 50 图循环榜', '',
-        '六个固定构建在同一批 50 张地图上两两交手，每对换位打 100 局，共 1,500 局。'
-        '每对按种子升序每三张图组成一场六局制，共 16 场，余下两张图计入地图和单局成绩。'
-        '每个版本的分母分别为 500 单局、250 场换位地图对决和 80 场六局制。'
+        f'## 六个发布版 · {map_count} 图循环榜', '',
+        f'六个固定构建在同一批 {map_count} 张地图上两两交手，每对换位打 {games_per_pair} 局，'
+        f'共 {games_per_pair * len(frozen):,} 局。'
+        f'每对按种子升序每三张图组成一场六局制，共 {six_per_pair} 场，余下 {extra_maps} 张图计入地图和单局成绩。'
+        f'每个版本的分母分别为 {games_per_player} 单局、{maps_per_player} 场换位地图对决和 {six_per_player} 场六局制。'
         f' [冻结种子清单]({manifest.relative_to(ROOT).as_posix()})',
         '',
     ]
@@ -408,8 +416,9 @@ def top_six_league():
         key = ladder_key(player)
         if key != last_key:
             rank, last_key = position, key
-        lines.append(f'| {rank} | {player.label} | {six[player]}/80 | {maps[player]}/250'
-                     f' | {singles[player]}/500 | {margin[player]:+,} |')
+        lines.append(f'| {rank} | {player.label} | {six[player]}/{six_per_player}'
+                     f' | {maps[player]}/{maps_per_player} | {singles[player]}/{games_per_player}'
+                     f' | {margin[player]:+,} |')
 
     lines += [
         '', '### 单局胜率名次', '',
@@ -423,11 +432,11 @@ def top_six_league():
         wins = singles[player]
         if wins != previous_wins:
             rank, previous_wins = position, wins
-        lines.append(f'| {rank} | {player.label} | {wins}/500 | {wins / 500:.1%} |')
+        lines.append(f'| {rank} | {player.label} | {wins}/{games_per_player} | {wins / games_per_player:.1%} |')
 
     lines += [
         '', '### 逐对单局胜场', '',
-        '每格为行策略对列策略的单局胜场，占该对阵 100 局。', '',
+        f'每格为行策略对列策略的单局胜场，占该对阵 {games_per_pair} 局。', '',
         '| 行策略 | ' + ' | '.join(player.name for player in single_order) + ' |',
         '| --- | ' + ' | '.join('---:' for _ in single_order) + ' |',
     ]
