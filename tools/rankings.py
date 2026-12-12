@@ -365,6 +365,8 @@ def render():
     meridian = Build('meridian', MERIDIAN_BUILD)
     comet_series, comet_manifest = extended_results(comet, 200)
     meridian_series, meridian_manifest = extended_results(meridian, 50)
+    equinox = Build('equinox', '34e3e08c8ad115bc')
+    equinox_series, equinox_manifest = extended_results(equinox, 50)
     early = [
         ('migration.jsonl', range(401, 404)), ('league.jsonl', range(401, 404)),
         ('tuning.jsonl', range(510, 513)), ('refinement.jsonl', range(620, 623)),
@@ -429,6 +431,8 @@ def render():
         *extended_validation(comet, 200, comet_series, comet_manifest),
         '',
         *extended_validation(meridian, 50, meridian_series, meridian_manifest),
+        '',
+        *extended_validation(equinox, 50, equinox_series, equinox_manifest),
         '',
         '## 新策略独立验收',
         '',

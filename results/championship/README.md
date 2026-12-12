@@ -151,3 +151,15 @@ $seeds = Get-Content -Raw results/championship/meridian-50.jsonl.seeds.json | Co
 python -B tools/matches.py --pair meridian anneal --pair meridian neural --pair meridian adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 3 --out .bench/repeat-meridian-50.jsonl
 python -B tools/matches.py --pair anneal neural --pair anneal adaptive_exposure --pair neural adaptive_exposure --seeds $seeds --build-jobs 1 --jobs 3 --out .bench/repeat-meridian-ladder-anchors-50.jsonl
 ```
+
+## 第五轮 equinox 的座位归一化
+
+equinox 继承 meridian，将 1 号座位的地图和局面旋转 180°、交换双方编号，让规划器在相同的初始朝向下搜索。测试使用另一批赛前冻结的 50 个随机种子，按座位换边，共 300 局。三组均打满 600 回合，双方累计零响应错误。[源码](https://github.com/linxiaohil/team097_final/tree/456514e/equinox) · [种子](equinox-50.jsonl.seeds.json) · [逐局记录](equinox-50.jsonl)
+
+| 对手 | 单局胜场 | 换位地图胜场 | 六局制胜场 |
+| --- | ---: | ---: | ---: |
+| anneal | 80/100 | 45/50 | 16/16 |
+| neural | 69/100 | 39/50 | 14/16 |
+| adaptive_exposure | 76/100 | 43/50 | 14/16 |
+
+这批图上的最弱对阵是 neural。座位归一化候选未达到三家单局和换位胜率均严格超过 80% 的验收线，保留为实验版。两版使用不同的地图，胜率差也包含抽样波动。
