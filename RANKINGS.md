@@ -69,9 +69,33 @@
 | `confluence_v3` `cccf1148` | `meridian` `6bfb97ad` | 39/80 | 18/40（45.0%） | 30.7%～60.2% | 5/13 | 78,813–85,626 | [confluence_v3-40](results/fusion/confluence_v3-40.jsonl) |
 | `confluence_v3` `cccf1148` | `comet` `a3cb64a0` | 45/80 | 25/40（62.5%） | 47.0%～75.8% | 7/13 | 87,068–78,169 | [confluence_v3-40](results/fusion/confluence_v3-40.jsonl) |
 
-## 合流三版手绘图换位赛
+## 七策略手绘图循环榜
 
-两张手绘图对六个固定对手，各图各对手交换座位。[逐座位比分、换位成绩和原始记录](results/handdrawn/README.md)
+七个固定构建在 custom01、custom02 上两两换位，晶核种子均为 1。每个策略打 24 局、12 组换位对决。先按换位胜场排序，平手依次按单局胜场和正常局净分排序。
+
+| 名次 | 策略 | custom01 换位胜场 | custom02 换位胜场 | 换位合计 | 单局胜场 | 单局胜率 | 净分 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | relay | 5/6 | 3/6 | 8/12 | 15/24 | 62.5% | +4,408 |
+| 2 | confluence_v3 | 3/6 | 5/6 | 8/12 | 14/24 | 58.3% | +8,000 |
+| 3 | expedition | 4/6 | 4/6 | 8/12 | 13/24 | 54.2% | +1,179 |
+| 4 | comet | 4/6 | 4/6 | 8/12 | 12/24 | 50.0% | +1,095 |
+| 5 | meridian | 2/6 | 3/6 | 5/12 | 13/24 | 54.2% | +1,059 |
+| 6 | equinox | 3/6 | 2/6 | 5/12 | 12/24 | 50.0% | +3,069 |
+| 7 | anneal | 0/6 | 0/6 | 0/12 | 5/24 | 20.8% | -18,810 |
+
+表内为行策略对列策略的单局胜场，每对共 4 局。
+
+| 策略 | relay | confluence_v3 | expedition | comet | meridian | equinox | anneal |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| relay | — | 1 | 2 | 3 | 4 | 3 | 2 |
+| confluence_v3 | 3 | — | 3 | 3 | 1 | 1 | 3 |
+| expedition | 2 | 1 | — | 3 | 1 | 3 | 3 |
+| comet | 1 | 1 | 1 | — | 2 | 3 | 4 |
+| meridian | 0 | 3 | 3 | 2 | — | 2 | 3 |
+| equinox | 1 | 3 | 1 | 1 | 2 | — | 4 |
+| anneal | 2 | 1 | 1 | 0 | 1 | 0 | — |
+
+原有 24 局与新增 60 局使用相同地图、晶核种子和构建。[合流三版逐座位比分](results/handdrawn/README.md) · [custom01 新增 30 局](results/handdrawn/custom01-peers.jsonl) · [custom02 新增 30 局](results/handdrawn/custom02-peers.jsonl)
 
 ## 四强同图循环榜
 

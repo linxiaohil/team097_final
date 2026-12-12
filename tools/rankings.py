@@ -380,6 +380,66 @@ def confluence_results():
     return lines + ['']
 
 
+def handdrawn_league():
+    directory = RESULTS / 'handdrawn'
+    builds = {**TOP_SIX_BUILDS, 'confluence_v3': 'cccf11482910a943'}
+    maps = {
+        'custom01': 'cdb1081a32f42ff8ad0c3a63072f9f22f182ccc08491919dca14d4cc9c82cc5a',
+        'custom02': '2bd5dfc711e074483d78539495fa7192675d4eaa82180e192c0cbd0bef79ce7d',
+    }
+    singles, map_wins, margin, head_to_head = Counter(), Counter(), Counter(), Counter()
+    lines = ['## 七策略手绘图循环榜', '',
+             '七个固定构建在 custom01、custom02 上两两换位，晶核种子均为 1。每个策略打 24 局、12 组换位对决。'
+             '先按换位胜场排序，平手依次按单局胜场和正常局净分排序。', '']
+    for board, digest in maps.items():
+        games = {}
+        for suffix in ('', '-peers'):
+            path = directory / f'{board}{suffix}.jsonl'
+            for row in map(json.loads, path.read_text(encoding='utf-8').splitlines()):
+                seats = tuple(row['players'])
+                if (len(seats) != 2 or seats[0] == seats[1] or seats in games
+                        or row['builds'] != [builds[name] for name in seats]
+                        or row['map_id'] != board or row['map_sha256'] != digest
+                        or row['seed'] != 1 or row['core_seed'] != 1):
+                    raise ValueError(f'{path}: unexpected seats, builds, map or seed')
+                games[seats] = row
+        for a, b in combinations(builds, 2):
+            pair = [games[a, b], games[b, a]]
+            for player, other in ((a, b), (b, a)):
+                map_wins[player, board] += decision(pair, player)[0] == 'win'
+                for game in pair:
+                    side = game['players'].index(player)
+                    won = game['winner'] == side
+                    singles[player] += won
+                    head_to_head[player, other] += won
+                    if game['reason'] in NORMAL:
+                        margin[player] += game['score'][side] - game['score'][1 - side]
+
+    def key(player):
+        return sum(map_wins[player, board] for board in maps), singles[player], margin[player]
+
+    ordered = sorted(builds, key=key, reverse=True)
+    lines.extend(['| 名次 | 策略 | custom01 换位胜场 | custom02 换位胜场 | 换位合计 | 单局胜场 | 单局胜率 | 净分 |',
+                  '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |'])
+    previous = None
+    for i, player in enumerate(ordered, 1):
+        result = key(player)
+        if result != previous:
+            rank, previous = i, result
+        lines.append(f'| {rank} | {player} | {map_wins[player, "custom01"]}/6 | {map_wins[player, "custom02"]}/6 | '
+                     f'{result[0]}/12 | {singles[player]}/24 | {singles[player] / 24:.1%} | {margin[player]:+,} |')
+    lines.extend(['', '表内为行策略对列策略的单局胜场，每对共 4 局。', '',
+                  '| 策略 | ' + ' | '.join(ordered) + ' |', '| --- | ' + ' | '.join(['---:'] * len(ordered)) + ' |'])
+    for player in ordered:
+        cells = ['—' if other == player else str(head_to_head[player, other]) for other in ordered]
+        lines.append('| ' + ' | '.join([player, *cells]) + ' |')
+    lines.extend(['', '原有 24 局与新增 60 局使用相同地图、晶核种子和构建。'
+                  '[合流三版逐座位比分](results/handdrawn/README.md) · '
+                  '[custom01 新增 30 局](results/handdrawn/custom01-peers.jsonl) · '
+                  '[custom02 新增 30 局](results/handdrawn/custom02-peers.jsonl)', ''])
+    return lines
+
+
 def top_six_league():
     path = RESULTS / 'top-six' / 'league.jsonl'
     if not path.exists() and not path.with_suffix('.jsonl.seeds.json').exists():
@@ -531,9 +591,7 @@ def render():
         '',
         *top_six_league(),
         *confluence_results(),
-        '## 合流三版手绘图换位赛', '',
-        '两张手绘图对六个固定对手，各图各对手交换座位。'
-        '[逐座位比分、换位成绩和原始记录](results/handdrawn/README.md)', '',
+        *handdrawn_league(),
         '## 四强同图循环榜',
         '',
         *championship_ladder(ladder_anchors, ladder_challengers,

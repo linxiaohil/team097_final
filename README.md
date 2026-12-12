@@ -2,7 +2,7 @@
 
 ## 六强胜率与下载
 
-合流三版在两张手绘图上与六强换位打了 24 局。custom01 上 5 胜 7 负，custom02 上 9 胜 3 负，合计赢下 8/12 组换位对决。[手绘图战报及逐局比分](results/handdrawn/README.md)
+七个策略在 custom01、custom02 两张手绘图上完成 84 局循环赛。relay、confluence_v3、expedition、comet 均赢下 8/12 组换位对决，再按单局胜场 15、14、13、12 排出前四。两图均使用晶核种子 1。[七队排名和交手矩阵](RANKINGS.md#七策略手绘图循环榜) · [合流三版逐局比分](results/handdrawn/README.md)
 
 六个发布版本在同一批 40 张图上两两换位，各打 400 局。下表按单局胜率排序。六局制循环先比六局制胜场，平手时依次比较换位地图胜场、单局胜场和净分。[逐对交手矩阵](RANKINGS.md#逐对单局胜场) · [1,200 局原始记录](results/top-six/league.jsonl)
 
