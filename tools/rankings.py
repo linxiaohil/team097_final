@@ -16,6 +16,7 @@ RANKINGS = ROOT / 'RANKINGS.md'
 PUBLISHED = (
     'adaptive', 'adaptive_exposure', 'adaptive_exposure_fast', 'b2', 'c12',
     'core', 'tempo', 'v2', 'v3', 'anneal', 'neural', 'expedition',
+    'relay', 'comet', 'meridian', 'equinox',
 )
 SUBMISSION = {'ec188d5cae6244d9': 'adaptive'}
 BUDGET_SEEDS = Random(971211).sample(range(100_000, 999_999), 57)

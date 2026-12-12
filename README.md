@@ -23,6 +23,10 @@
 
 | Release | 策略说明 | 变更或来源 | 下载 |
 | --- | --- | --- | --- |
+| [strategy-relay](https://github.com/linxiaohil/team097_final/releases/tag/strategy-relay)（预发布） | [relay](variants/relay/README.md) | 为沿途拾核后的剩余回合估价。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-relay/team097_final-strategy-relay.zip) |
+| [strategy-comet](https://github.com/linxiaohil/team097_final/releases/tag/strategy-comet)（预发布） | [comet](variants/comet/README.md) | 分两段搜索拾核路径与持核返程。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-comet/team097_final-strategy-comet.zip) |
+| [strategy-meridian](https://github.com/linxiaohil/team097_final/releases/tag/strategy-meridian)（预发布） | [meridian](variants/meridian/README.md) | 将被截赏金和丢核时间纳入回收轮廓的决策。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-meridian/team097_final-strategy-meridian.zip) |
+| [strategy-equinox](https://github.com/linxiaohil/team097_final/releases/tag/strategy-equinox)（预发布） | [equinox](variants/equinox/README.md) | 旋转 1 号位局面，让两个座位从相同朝向规划。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-equinox/team097_final-strategy-equinox.zip) |
 | [v1.3.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.3.0) | [expedition](variants/expedition/README.md) | 从 anneal 派生，按净分估价闭合、增加争核预判并保存逐回合路线。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.3.0/team097_final-v1.3.0.zip) |
 | [v1.2.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.2.0) | [anneal](variants/anneal/README.md) | 继承决赛 v1.1.0，将模拟退火用于闭环搜索，结合晶核、赏金和返程风险选路。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.2.0/team097_final-v1.2.0.zip) |
 | [v1.2.0](https://github.com/linxiaohil/team097_final/releases/tag/v1.2.0) | [neural](variants/neural/README.md) | 继承决赛 v1.1.0，从旧决赛回放学习对手下一步方向，按预测调整轮廓暴露风险。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.2.0/team097_final-neural-v1.2.0.zip) |

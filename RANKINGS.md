@@ -319,12 +319,16 @@
 | `anneal` | [README](variants/anneal/README.md) | [strategy-anneal](https://github.com/linxiaohil/team097_final/tree/strategy-anneal) |
 | `b2` | [README](variants/b2/README.md) | [strategy-b2](https://github.com/linxiaohil/team097_final/tree/strategy-b2) |
 | `c12` | [README](variants/c12/README.md) | [strategy-c12](https://github.com/linxiaohil/team097_final/tree/strategy-c12) |
+| `comet` | [README](variants/comet/README.md) | [strategy-comet](https://github.com/linxiaohil/team097_final/tree/strategy-comet) |
 | `core` | [README](variants/core/README.md) | [strategy-core](https://github.com/linxiaohil/team097_final/tree/strategy-core) |
+| `equinox` | [README](variants/equinox/README.md) | [strategy-equinox](https://github.com/linxiaohil/team097_final/tree/strategy-equinox) |
 | `expedition` | [README](variants/expedition/README.md) | [strategy-expedition](https://github.com/linxiaohil/team097_final/tree/strategy-expedition) |
 | `hybrid` | [README](variants/hybrid/README.md) | — |
+| `meridian` | [README](variants/meridian/README.md) | [strategy-meridian](https://github.com/linxiaohil/team097_final/tree/strategy-meridian) |
 | `neural` | [README](variants/neural/README.md) | [strategy-neural](https://github.com/linxiaohil/team097_final/tree/strategy-neural) |
 | `python_tactical` | [README](variants/python_tactical/README.md) | — |
 | `random90` | [README](variants/random90/README.md) | — |
+| `relay` | [README](variants/relay/README.md) | [strategy-relay](https://github.com/linxiaohil/team097_final/tree/strategy-relay) |
 | `reward` | [README](variants/reward/README.md) | — |
 | `tempo` | [README](variants/tempo/README.md) | [strategy-tempo](https://github.com/linxiaohil/team097_final/tree/strategy-tempo) |
 | `v2` | [README](variants/v2/README.md) | [strategy-v2](https://github.com/linxiaohil/team097_final/tree/strategy-v2) |
