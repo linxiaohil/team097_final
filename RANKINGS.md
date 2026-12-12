@@ -65,6 +65,9 @@
 | `confluence_v2` `f2be2e98` | `relay` `dd43a8b9` | 45/80 | 27/40（67.5%） | 52.0%～79.9% | 7/13 | 87,235–76,599 | [confluence_v2-40](results/fusion/confluence_v2-40.jsonl) |
 | `confluence_v2` `f2be2e98` | `meridian` `6bfb97ad` | 39/80 | 18/40（45.0%） | 30.7%～60.2% | 5/13 | 78,813–85,626 | [confluence_v2-40](results/fusion/confluence_v2-40.jsonl) |
 | `confluence_v2` `f2be2e98` | `comet` `a3cb64a0` | 44/80 | 24/40（60.0%） | 44.6%～73.7% | 7/13 | 85,933–79,033 | [confluence_v2-40](results/fusion/confluence_v2-40.jsonl) |
+| `confluence_v3` `cccf1148` | `relay` `dd43a8b9` | 45/80 | 27/40（67.5%） | 52.0%～79.9% | 7/13 | 87,235–76,599 | [confluence_v3-40](results/fusion/confluence_v3-40.jsonl) |
+| `confluence_v3` `cccf1148` | `meridian` `6bfb97ad` | 39/80 | 18/40（45.0%） | 30.7%～60.2% | 5/13 | 78,813–85,626 | [confluence_v3-40](results/fusion/confluence_v3-40.jsonl) |
+| `confluence_v3` `cccf1148` | `comet` `a3cb64a0` | 45/80 | 25/40（62.5%） | 47.0%～75.8% | 7/13 | 87,068–78,169 | [confluence_v3-40](results/fusion/confluence_v3-40.jsonl) |
 
 ## 四强同图循环榜
 
@@ -380,7 +383,7 @@
 | `comet` | [README](variants/comet/README.md) | [strategy-comet](https://github.com/linxiaohil/team097_final/tree/strategy-comet) |
 | `confluence` | [README](variants/confluence/README.md) | [strategy-confluence](https://github.com/linxiaohil/team097_final/tree/strategy-confluence) |
 | `confluence_v2` | [README](variants/confluence_v2/README.md) | [strategy-confluence_v2](https://github.com/linxiaohil/team097_final/tree/strategy-confluence_v2) |
-| `confluence_v3` | [README](variants/confluence_v3/README.md) | — |
+| `confluence_v3` | [README](variants/confluence_v3/README.md) | [strategy-confluence_v3](https://github.com/linxiaohil/team097_final/tree/strategy-confluence_v3) |
 | `core` | [README](variants/core/README.md) | [strategy-core](https://github.com/linxiaohil/team097_final/tree/strategy-core) |
 | `equinox` | [README](variants/equinox/README.md) | [strategy-equinox](https://github.com/linxiaohil/team097_final/tree/strategy-equinox) |
 | `expedition` | [README](variants/expedition/README.md) | [strategy-expedition](https://github.com/linxiaohil/team097_final/tree/strategy-expedition) |

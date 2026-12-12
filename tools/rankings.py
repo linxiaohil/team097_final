@@ -16,7 +16,7 @@ RANKINGS = ROOT / 'RANKINGS.md'
 PUBLISHED = (
     'adaptive', 'adaptive_exposure', 'adaptive_exposure_fast', 'b2', 'c12',
     'core', 'tempo', 'v2', 'v3', 'anneal', 'neural', 'expedition',
-    'relay', 'comet', 'meridian', 'equinox', 'confluence', 'confluence_v2',
+    'relay', 'comet', 'meridian', 'equinox', 'confluence', 'confluence_v2', 'confluence_v3',
 )
 SUBMISSION = {'ec188d5cae6244d9': 'adaptive'}
 BUDGET_SEEDS = Random(971211).sample(range(100_000, 999_999), 57)
@@ -364,7 +364,8 @@ def confluence_results():
     directory = RESULTS / 'fusion'
     seeds, _ = read_frozen_seeds(directory / 'confluence-40.jsonl', 40)
     opponents = [Build(name, TOP_SIX_BUILDS[name]) for name in ('relay', 'meridian', 'comet')]
-    candidates = [Build('confluence', 'df592507597d4d3a'), Build('confluence_v2', 'f2be2e9804f0af9a')]
+    candidates = [Build('confluence', 'df592507597d4d3a'), Build('confluence_v2', 'f2be2e9804f0af9a'),
+                  Build('confluence_v3', 'cccf11482910a943')]
     lines = ['## 合流对六强赛前三名', '',
              '各版使用同一批 40 张地图、相同晶核种子和座位，与三名对手各打 80 局。'
              '按种子升序每三图结算一场六局制，余下一图计入单局和换位成绩。'

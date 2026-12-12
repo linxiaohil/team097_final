@@ -25,3 +25,7 @@ python -B tools/matches.py --pair confluence_v3 relay --pair confluence_v3 merid
 ```
 
 本轮使用开发地图，追击期间对手可能提前收圈或改变方向，实际易主机会与启发值之间的差异须由换位赛检验。
+
+## 40 图实测
+
+构建 `cccf11482910a943` 共赢 129/240 局（53.75%）。对 relay 赢 45/80 局、27/40 张换位图、7/13 场六局制。对 meridian 为 39/80、18/40、5/13，对 comet 为 45/80、25/40、7/13。与二版相同地图、相同座位相比，只在种子 447664807 对 comet 的 1 号位翻盘。240 局双方零错误，本策略回合响应平均 9.967 ms，最高 50.041 ms。三版作为实验候选发布。[逐局记录及迭代分析](https://github.com/linxiaohil/team097_final/tree/main/results/fusion)
