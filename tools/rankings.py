@@ -30,6 +30,14 @@ EXTENDED_ANCHORS = {
 }
 COMET_BUILD = 'a3cb64a06b645a60'
 MERIDIAN_BUILD = '6bfb97ad1481c920'
+TOP_SIX_BUILDS = {
+    'anneal': EXTENDED_ANCHORS['anneal'],
+    'comet': COMET_BUILD,
+    'equinox': '34e3e08c8ad115bc',
+    'expedition': 'd6814baee042b05c',
+    'meridian': MERIDIAN_BUILD,
+    'relay': 'dd43a8b9bbc54be5',
+}
 CHAMPIONSHIP_LADDER_SEEDS = range(67_203_141, 67_203_147)
 CHAMPIONSHIP_VALIDATION_SEEDS = Random(34211127).sample(range(30_000_000, 67_000_000), 51)
 SECOND_VALIDATION_SEEDS = Random(73221690).sample(range(81_000_000, 90_000_000), 51)
@@ -352,6 +360,84 @@ def extended_validation(challenger, count, series, manifest):
     return lines + ['', status, '']
 
 
+def top_six_league():
+    path = RESULTS / 'top-six' / 'league.jsonl'
+    if not path.exists() and not path.with_suffix('.jsonl.seeds.json').exists():
+        return []
+    seeds, manifest = read_frozen_seeds(path, 50)
+    players = sorted(Build(name, digest) for name, digest in TOP_SIX_BUILDS.items())
+    frozen = set(combinations(players, 2))
+    series, _ = read_series(path, seeds, frozen=frozen)
+    lines = [
+        '## 六个发布版 · 50 图循环榜', '',
+        '六个固定构建在同一批 50 张地图上两两交手，每对换位打 100 局，共 1,500 局。'
+        '每对按种子升序每三张图组成一场六局制，共 16 场，余下两张图计入地图和单局成绩。'
+        '每个版本的分母分别为 500 单局、250 场换位地图对决和 80 场六局制。'
+        f' [冻结种子清单]({manifest.relative_to(ROOT).as_posix()})',
+        '',
+    ]
+    if path.is_file():
+        lines += [f'[逐局记录]({path.relative_to(ROOT).as_posix()})', '']
+    if len(series) != len(frozen):
+        return lines + [f'已完成 {len(series)}/{len(frozen)} 对。全部对阵打满后生成正式名次和胜场矩阵。', '']
+
+    match_results = {}
+    singles, maps, six = Counter(), Counter(), Counter()
+    margin = Counter()
+    for group in series:
+        for player, opponent in (group.sides, group.sides[::-1]):
+            single_record, map_record, six_record = group.totals(player)
+            match_results[player, opponent] = single_record
+            singles[player] += single_record['win']
+            maps[player] += map_record['win']
+            six[player] += six_record['win']
+            own, other = group.scores(player)
+            margin[player] += own - other
+
+    def ladder_key(player):
+        return six[player], maps[player], singles[player], margin[player]
+
+    lines += [
+        '### 循环名次', '',
+        '依次按六局制胜场、换位地图胜场、单局胜场和正常局净分排序。全部指标相同则并列。', '',
+        '| 名次 | 策略构建 | 六局制胜场 | 换位地图胜场 | 单局胜场 | 正常局净分 |',
+        '| ---: | --- | ---: | ---: | ---: | ---: |',
+    ]
+    last_key = None
+    for position, player in enumerate(sorted(players, key=ladder_key, reverse=True), 1):
+        key = ladder_key(player)
+        if key != last_key:
+            rank, last_key = position, key
+        lines.append(f'| {rank} | {player.label} | {six[player]}/80 | {maps[player]}/250'
+                     f' | {singles[player]}/500 | {margin[player]:+,} |')
+
+    lines += [
+        '', '### 单局胜率名次', '',
+        '按胜局数占全部单局的比例排序，胜率相同则并列。无胜方的单局计入分母。', '',
+        '| 名次 | 策略构建 | 单局胜场 | 单局胜率 |',
+        '| ---: | --- | ---: | ---: |',
+    ]
+    single_order = sorted(players, key=singles.__getitem__, reverse=True)
+    previous_wins = None
+    for position, player in enumerate(single_order, 1):
+        wins = singles[player]
+        if wins != previous_wins:
+            rank, previous_wins = position, wins
+        lines.append(f'| {rank} | {player.label} | {wins}/500 | {wins / 500:.1%} |')
+
+    lines += [
+        '', '### 逐对单局胜场', '',
+        '每格为行策略对列策略的单局胜场，占该对阵 100 局。', '',
+        '| 行策略 | ' + ' | '.join(player.name for player in single_order) + ' |',
+        '| --- | ' + ' | '.join('---:' for _ in single_order) + ' |',
+    ]
+    for player in single_order:
+        cells = ['—' if player == opponent else record(match_results[player, opponent])
+                 for opponent in single_order]
+        lines.append('| ' + ' | '.join([player.name, *cells]) + ' |')
+    return lines + ['']
+
+
 def render():
     ladder_anchors, ladder_anchors_pending = collect([('championship/ladder-anchors.jsonl', CHAMPIONSHIP_LADDER_SEEDS)])
     ladder_challengers, ladder_challengers_pending = collect([
@@ -414,6 +500,7 @@ def render():
         '同一地图对多个对手重复使用，合计胜率的分母不能视为独立地图数。'
         '不同批次和对阵强度不能合成全局名次。',
         '',
+        *top_six_league(),
         '## 四强同图循环榜',
         '',
         *championship_ladder(ladder_anchors, ladder_challengers,
