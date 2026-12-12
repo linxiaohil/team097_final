@@ -9,7 +9,7 @@
 | 胜率名次 | 策略与说明 | 单局胜场 | 胜率 | 六局制胜场 | 循环名次 | 四文件下载 |
 | ---: | --- | ---: | ---: | ---: | ---: | --- |
 | 1 | [comet](variants/comet/README.md) | 231/400 | 57.75% | 39/65 | 3 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-comet/team097_final-strategy-comet.zip) |
-| 1 | [relay](variants/relay/README.md) | 231/400 | 57.75% | 40/65 | 1 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-relay/team097_final-strategy-relay.zip) |
+| 1 | [relay](variants/relay/README.md) | 231/400 | 57.75% | 40/65 | 1 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-relay-doc1/team097_final-strategy-relay-doc1.zip) |
 | 3 | [expedition](variants/expedition/README.md) | 220/400 | 55.00% | 37/65 | 4 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/v1.3.0/team097_final-v1.3.0.zip) |
 | 4 | [meridian](variants/meridian/README.md) | 213/400 | 53.25% | 40/65 | 2 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-meridian/team097_final-strategy-meridian.zip) |
 | 5 | [equinox](variants/equinox/README.md) | 211/400 | 52.75% | 35/65 | 5 | [下载 ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-equinox/team097_final-strategy-equinox.zip) |
@@ -23,7 +23,7 @@
 
 ## 决赛版本记录
 
-**合流三版 confluence_v3** 提高了截断持核对手的估值，沿用二版的 40 张图，对 relay、meridian、comet 分别赢 45/80、39/80、45/80，合计 129/240（53.75%）。比二版多赢一局，六局制胜场相同。[四文件下载](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v3/team097_final-strategy-confluence_v3.zip) · [策略说明](variants/confluence_v3/README.md) · [同图对照](results/fusion/README.md)
+**合流三版 confluence_v3** 提高了截断持核对手的估值，沿用二版的 40 张图，对 relay、meridian、comet 分别赢 45/80、39/80、45/80，合计 129/240（53.75%）。比二版多赢一局，六局制胜场相同。[四文件下载](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v3-doc1/team097_final-strategy-confluence_v3-doc1.zip) · [策略说明](variants/confluence_v3/README.md) · [同图对照](results/fusion/README.md)
 
 第三轮实验版 `comet` 在 200 张预留随机图、1,200 局中，对三个基线的单局胜率为 **79.0%～79.25%**，同图换位胜率为 **85.0%～89.0%**。三个单局胜率均未超过 80%，双门槛尚未达成。[200 图结果及复现](results/championship/README.md#第三轮-200-图扩展验收)
 
@@ -31,6 +31,7 @@
 
 | 日期 | 版本或阶段 | 更新内容 | 对应提交 |
 | --- | --- | --- | --- |
+| 2026-12-12 | relay、confluence_v3 参赛说明 | 两个四文件包各附当前策略的中文实现说明、算例、使用方法与依赖。 | [relay 四文件快照](https://github.com/linxiaohil/team097_final/tree/strategy-relay-doc1) · [confluence_v3 四文件快照](https://github.com/linxiaohil/team097_final/tree/strategy-confluence_v3-doc1) |
 | 2026-12-12 | [合流三版](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v3) | 从决赛合流二版派生，按继承的可用持核时长评估截断。同图对 comet 多赢一局。 | [冻结策略 4a2bc93](https://github.com/linxiaohil/team097_final/commit/4a2bc93) |
 | 2026-12-12 | [合流二版](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v2) | 从决赛 confluence 派生，扩大闭环精算、局部改进及退火预算。同图换位比一版多赢 16 局。 | [冻结策略 2a9dfd6](https://github.com/linxiaohil/team097_final/commit/2a9dfd6) |
 | 2026-12-12 | [v1.3.0 路线复核与净分估价](https://github.com/linxiaohil/team097_final/releases/tag/v1.3.0) | 发布 expedition。8 图复赛以最弱对阵单局胜率胜出，另在 6 图四强循环与 51 图独立验收中核对。 | [试验冻结 8fd3ecf](https://github.com/linxiaohil/team097_final/commit/8fd3ecf) · [发布快照](https://github.com/linxiaohil/team097_final/tree/v1.3.0) |
@@ -46,10 +47,10 @@
 
 | Release | 策略说明 | 变更或来源 | 下载 |
 | --- | --- | --- | --- |
-| [strategy-confluence_v3](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v3)（预发布） | [confluence_v3](variants/confluence_v3/README.md) | 合流二版的持核截断实验，三组共赢 129/240 局。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v3/team097_final-strategy-confluence_v3.zip) |
+| [strategy-confluence_v3-doc1](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v3-doc1)（预发布） | [confluence_v3](variants/confluence_v3/README.md) | 合流二版的持核截断实验，三组共赢 129/240 局。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v3-doc1/team097_final-strategy-confluence_v3-doc1.zip) |
 | [strategy-confluence_v2](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence_v2)（预发布） | [confluence_v2](variants/confluence_v2/README.md) | 合流的围地搜索预算实验，对 relay、meridian、comet 共赢 128/240 局。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence_v2/team097_final-strategy-confluence_v2.zip) |
 | [strategy-confluence](https://github.com/linxiaohil/team097_final/releases/tag/strategy-confluence)（预发布） | [confluence](variants/confluence/README.md) | 结合 relay 的顺路拾核、comet 的双步返程与 meridian 的受威胁闭合。对六强赛前三名分别赢 41、36、35 局，每组 80 局。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-confluence/team097_final-strategy-confluence.zip) |
-| [strategy-relay](https://github.com/linxiaohil/team097_final/releases/tag/strategy-relay)（预发布） | [relay](variants/relay/README.md) | 为沿途拾核后的剩余回合估价。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-relay/team097_final-strategy-relay.zip) |
+| [strategy-relay-doc1](https://github.com/linxiaohil/team097_final/releases/tag/strategy-relay-doc1)（预发布） | [relay](variants/relay/README.md) | 为沿途拾核后的剩余回合估价。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-relay-doc1/team097_final-strategy-relay-doc1.zip) |
 | [strategy-comet](https://github.com/linxiaohil/team097_final/releases/tag/strategy-comet)（预发布） | [comet](variants/comet/README.md) | 分两段搜索拾核路径与持核返程。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-comet/team097_final-strategy-comet.zip) |
 | [strategy-meridian](https://github.com/linxiaohil/team097_final/releases/tag/strategy-meridian)（预发布） | [meridian](variants/meridian/README.md) | 将被截赏金和丢核时间纳入回收轮廓的决策。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-meridian/team097_final-strategy-meridian.zip) |
 | [strategy-equinox](https://github.com/linxiaohil/team097_final/releases/tag/strategy-equinox)（预发布） | [equinox](variants/equinox/README.md) | 旋转 1 号位局面，让两个座位从相同朝向规划。 | [ZIP](https://github.com/linxiaohil/team097_final/releases/download/strategy-equinox/team097_final-strategy-equinox.zip) |
